@@ -49,10 +49,13 @@
 
 /* 테마 편집기 CSS(예: GeneratePress의 .block-editor-block-list__layout .wp-block-button .wp-block-button__link)가
    버튼에 줄높이 normal·안쪽 여백 10px 15px을 준다. 우리 버튼 블록은 원본 규칙만 받게(원본 규칙은 아이디 점수로 이긴다) */
-:root .editor-styles-wrapper .wpl-k-button.wp-block-button__link { line-height: inherit; padding: 0; font-size: inherit; }
+:root .editor-styles-wrapper .wpl-k-button.wp-block-button__link { line-height: inherit; font-size: inherit; }
 
 /* 빈 칸(예: 단계 사이 연결선 칸)에 편집기가 넣는 "+ 블록 추가" 단추가 높이를 차지하지 않게. 그 블록을 고르면 다시 보인다 */
 :root .editor-styles-wrapper .wpl-k:not(.is-selected):not(.has-child-selected) > .block-list-appender { display: none; }
 
 /* 이미지: 편집기 기본 이미지 CSS는 vertical-align: bottom 이라 그림 아래 글줄 틈이 없다. 원본(공개 화면)은 baseline */
 :root .editor-styles-wrapper .wpl-k-image img { vertical-align: baseline; }
+
+/* 이미지 캡션: 기본 이미지 블록 CSS(.wp-block-image figcaption 아래 1em)는 원본에 없다 */
+:root .editor-styles-wrapper .wpl-k-image > figcaption { margin-bottom: 0; }

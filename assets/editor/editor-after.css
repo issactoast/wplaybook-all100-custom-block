@@ -9,3 +9,6 @@
 :root .editor-styles-wrapper:not(#wpl-scope) .wpl-k-row.kt-row-column-wrap::before { content: none; display: none; }
 /* 이미지: 원본은 겉 div(여백 0) 안에서 figure가 가운데 정렬. 편집기에서는 한 요소라 가운데 정렬을 앞세운다 */
 :root .editor-styles-wrapper:not(#wpl-scope) .wpl-k-image.aligncenter { margin-left: auto !important; margin-right: auto !important; }
+/* 가로 배치 칸: 원본은 겉 칸(flex 세로) 맨 위에 안쪽 칸(flex 가로, wrap)이 내용 높이만큼 놓인다.
+   한 요소인 편집기에서는 줄이 겉 칸 높이로 늘어나 가운데로 내려가므로 줄을 위로 모은다(uid 규칙의 세로 정렬이 있으면 그쪽이 이긴다) */
+:root .editor-styles-wrapper:not(#wpl-scope) .wpl-k-column:where(.kb-section-dir-horizontal) { align-content: flex-start; }

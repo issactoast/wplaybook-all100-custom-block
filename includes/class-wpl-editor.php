@@ -36,6 +36,10 @@ class WPL_All100_Editor {
 		if ( $g['smooth'] ) {
 			$extra .= ':root .editor-styles-wrapper .wpl-k{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}';
 		}
+		if ( '' !== $g['btnpad'] ) {
+			// 원본 버튼(class="button")은 공개 화면에서 테마의 .button 안쪽 여백을 받는다. 원본 규칙이 정하면 그쪽이 이긴다
+			$extra .= ':root .editor-styles-wrapper .wpl-k-button.button{padding:' . $g['btnpad'] . '}';
+		}
 		if ( $g['border'] ) {
 			// 점수 0: 원본 규칙이 content-box를 정하면 그쪽이 이긴다
 			$extra .= ':where(.editor-styles-wrapper .wpl-k),:where(.editor-styles-wrapper .wpl-k) *,:where(.editor-styles-wrapper .wpl-k) ::before,:where(.editor-styles-wrapper .wpl-k) ::after,:where(.editor-styles-wrapper .wpl-k)::before,:where(.editor-styles-wrapper .wpl-k)::after{box-sizing:border-box}';
@@ -49,14 +53,29 @@ class WPL_All100_Editor {
 	 * - border: 모든 요소 box-sizing: border-box(html 에 border-box + * 에 inherit 포함). 없으면 폭을 정한 요소가 넓어진다.
 	 * GeneratePress·Kadence 테마 등은 둘 다 켠다. 테마 CSS 파일을 한 번 훑어 보고 테마·버전별로 기억한다.
 	 */
+	/** 테마 CSS에서 선택자 목록에 .button 이 그대로 든 (미디어 쿼리 밖) 규칙의 padding */
+	private static function button_padding( $css ) {
+		$css = preg_replace( '#/\*.*?\*/#s', '', $css );
+		$css = preg_replace( '/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/', '', $css );
+		if ( preg_match_all( '/(?:^|[};])\s*([^{}@]+)\{([^{}]*)\}/', $css, $m, PREG_SET_ORDER ) ) {
+			foreach ( $m as $r ) {
+				$sels = array_map( 'trim', explode( ',', $r[1] ) );
+				if ( in_array( '.button', $sels, true ) && preg_match( '/(?:^|;)\s*padding\s*:\s*([0-9.]+(?:px|em|rem)?(?:\s+[0-9.]+(?:px|em|rem)?){0,3})\s*(?:;|$)/i', trim( $r[2] ), $p ) ) {
+					return $p[1];
+				}
+			}
+		}
+		return '';
+	}
+
 	public static function theme_globals() {
 		$theme = wp_get_theme();
-		$key   = 'wplaybook_all100_tglobals_' . md5( get_stylesheet() . '|' . $theme->get( 'Version' ) . '|' . get_template() );
+		$key   = 'wplaybook_all100_tglobals2_' . md5( get_stylesheet() . '|' . $theme->get( 'Version' ) . '|' . get_template() );
 		$hit   = get_transient( $key );
-		if ( is_array( $hit ) && isset( $hit['smooth'], $hit['border'] ) ) {
+		if ( is_array( $hit ) && isset( $hit['smooth'], $hit['border'], $hit['btnpad'] ) ) {
 			return $hit;
 		}
-		$out  = array( 'smooth' => false, 'border' => false );
+		$out  = array( 'smooth' => false, 'border' => false, 'btnpad' => '' );
 		$root = '(?:^|[};])\\s*(?:html|body|:root|\\*)(?:\\s*,\\s*(?:html|body|:root|\\*|::?before|::?after|\\*::?before|\\*::?after))*\\s*\\{[^}]*';
 		$dirs = array_unique( array( get_stylesheet_directory(), get_template_directory() ) );
 		foreach ( $dirs as $dir ) {
@@ -75,6 +94,9 @@ class WPL_All100_Editor {
 				}
 				if ( ! $out['border'] && preg_match( '/' . $root . 'box-sizing\\s*:\\s*border-box/i', $css ) ) {
 					$out['border'] = true;
+				}
+				if ( '' === $out['btnpad'] ) {
+					$out['btnpad'] = self::button_padding( $css );
 				}
 			}
 		}
