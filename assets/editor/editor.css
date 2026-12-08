@@ -5,12 +5,40 @@
 /* 편집기 기본값(블록마다 위아래 28px, 가로 840px, 가운데 정렬)은 원본에 없다 */
 :root .editor-styles-wrapper .wpl-k { max-width: none; }
 :root .editor-styles-wrapper .wpl-k:where(:not(.aligncenter, .alignleft, .alignright)) { margin-left: 0; margin-right: 0; }
+/* 우리 그룹 안의 일반 블록(변환하지 않은 단락 등)도 편집기 가운데 정렬·가로 840px을 받지 않게 */
+:root .editor-styles-wrapper .wpl-k > .wp-block:not(.wpl-k):where(:not(.aligncenter, .alignleft, .alignright)) { margin-left: 0; margin-right: 0; max-width: none; }
 :root .editor-styles-wrapper .wpl-k:where(div, figure, hr, section, table, nav) { margin-top: 0; margin-bottom: 0; }
 /* 그룹의 기본 간격(블록 사이 여백)도 원본에 없다 */
 :root .editor-styles-wrapper :where(.wpl-k.is-layout-flow, .wpl-k.is-layout-constrained) > * { margin-block-start: 0; }
 /* 고전 테마에서 혹시 남는 그룹 안쪽 칸은 투명하게 */
 .wpl-k > .wp-block-group__inner-container { display: contents; }
-/* 기본 버튼 안쪽 칸이 원본 버튼 모양을 덮지 않게 */
-.wpl-k-button > .wp-block-button__link { background: transparent !important; color: inherit !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; font: inherit !important; box-shadow: none !important; width: auto; }
+/* 기본 버튼 안쪽 칸(글 칸)은 원본의 글 span 역할: 기본 버튼 모양은 지우고 글자는 겉(원본 버튼)을 따른다.
+   글자 되돌리기는 점수를 낮게 두어 원본 .kt-btn-inner-text 규칙이 이긴다 */
+.wpl-k-button > .wp-block-button__link { background: transparent !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; width: auto; min-height: 0; }
+:root .editor-styles-wrapper .wpl-k-button > .wp-block-button__link { color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: inherit; }
 /* 간격: 편집기에서는 기본 구분선 클래스가 붙으므로 그 모양을 지운다(원본 구조는 안에 그린다) */
 :root .editor-styles-wrapper .wpl-k-spacer.wp-block-separator { border: 0; padding: 0; background: none; height: auto; opacity: 1; }
+/* 아코디언: 원본 제목 칸은 div라 제목 태그(h3 등) 글자 모양을 지운다. 기본 아코디언 버튼·아이콘 모양도 원본 클래스가 맡는다 */
+:root .editor-styles-wrapper :where(h1, h2, h3, h4, h5, h6).wpl-k-panehead { font-family: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; margin: 0; }
+:root .editor-styles-wrapper :where(.wpl-k-panehead) .wp-block-accordion-heading__toggle { padding: 0; width: auto; }
+:root .editor-styles-wrapper .wpl-k-panehead .wp-block-accordion-heading__toggle:hover .wp-block-accordion-heading__toggle-title { text-decoration: inherit; }
+.wpl-k-panehead .wp-block-accordion-heading__toggle-icon.kt-blocks-accordion-icon-trigger { font-size: 0; color: transparent; }
+/* 빈 글 칸의 안내 문구(블록 선택 등)는 공개 화면에 없다: 편집 자리만 알 수 있게 흐리게 */
+.wpl-k[data-rich-text-placeholder]::after, .wpl-k [data-rich-text-placeholder]::after { opacity: .3; }
+
+/* 아이콘 달린 제목: editor.js가 잰 원본 아이콘의 크기·색·여백으로 그린다 */
+.wpl-hico-before::before,
+.wpl-hico-after::after {
+	content: "";
+	flex: none;
+	display: inline-block;
+	box-sizing: content-box;
+	width: var(--wpl-ico-w);
+	height: var(--wpl-ico-h);
+	padding: var(--wpl-ico-p);
+	margin: var(--wpl-ico-m);
+	background-color: var(--wpl-ico-c);
+	background-clip: content-box;
+	-webkit-mask: var(--wpl-ico) content-box center / var(--wpl-ico-w) var(--wpl-ico-h) no-repeat;
+	mask: var(--wpl-ico) content-box center / var(--wpl-ico-w) var(--wpl-ico-h) no-repeat;
+}

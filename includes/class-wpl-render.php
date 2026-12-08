@@ -19,6 +19,10 @@ class WPL_All100_Render {
 	public static $uids  = array();
 	public static $kinds = array();
 
+	/** 기본 블록 이름별로 우리 틀로 그린 것(ours)과 그대로 둔 것(theirs)의 수 */
+	private static $ours   = array();
+	private static $theirs = array();
+
 	/** 틀을 입힐 수 있는 기본 블록 */
 	const CORE_BLOCKS = array(
 		'core/paragraph', 'core/heading', 'core/group', 'core/buttons', 'core/button', 'core/image', 'core/separator',
@@ -50,6 +54,19 @@ class WPL_All100_Render {
 		// 나머지는 기본의 덧씌우기(예: 클래식 테마의 그룹 안쪽 div)보다 앞에 바꾼다.
 		add_filter( 'render_block', array( __CLASS__, 'render_generic' ), 20, 2 );
 		add_filter( 'render_block_core/paragraph', array( __CLASS__, 'render' ), 20, 2 );
+		// 블록 테마는 쓰인 블록의 기본 CSS만 따로 싣는다. 우리 틀로 바꾼 블록의 기본 CSS
+		// (예: 버튼의 box-sizing)는 원본(Kadence) 페이지에 없으므로, 그 블록이 모두 우리 것이면 뺀다.
+		add_action( 'wp_print_styles', array( __CLASS__, 'drop_core_styles' ), 1 );
+		add_action( 'wp_print_footer_scripts', array( __CLASS__, 'drop_core_styles' ), 1 );
+	}
+
+	public static function drop_core_styles() {
+		foreach ( array_keys( self::$ours ) as $name ) {
+			if ( ! empty( self::$theirs[ $name ] ) ) {
+				continue;
+			}
+			wp_dequeue_style( 'wp-block-' . substr( $name, 5 ) );
+		}
 	}
 
 	public static function render_generic( $html, $block ) {
@@ -64,9 +81,16 @@ class WPL_All100_Render {
 
 	/** metadata.wpl 이 있는 블록만 바꾼다 */
 	public static function render( $html, $block ) {
-		$w = isset( $block['attrs']['metadata']['wpl'] ) ? $block['attrs']['metadata']['wpl'] : null;
+		$w    = isset( $block['attrs']['metadata']['wpl'] ) ? $block['attrs']['metadata']['wpl'] : null;
+		$name = isset( $block['blockName'] ) ? (string) $block['blockName'] : '';
 		if ( ! is_array( $w ) || empty( $w['k'] ) ) {
+			if ( $name ) {
+				self::$theirs[ $name ] = true;
+			}
 			return $html;
+		}
+		if ( $name ) {
+			self::$ours[ $name ] = true;
 		}
 		$kind = (string) $w['k'];
 		self::$kinds[ $kind ] = true;

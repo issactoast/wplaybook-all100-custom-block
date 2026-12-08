@@ -54,6 +54,10 @@ $wplaybook_update_checker->setBranch('main');
  */
 function wplaybook_all100_custom_block_enqueue_styles()
 {
+    // 편집기에서는 WPL_All100_Editor가 이 파일을 편집기용으로 바꿔 싣는다
+    if ( is_admin() ) {
+        return;
+    }
     wp_enqueue_style(
         'wplaybook-all100-custom-block-style',
         plugin_dir_url(__FILE__) . 'assets/css/wplaybook-all100-custom-block.css',

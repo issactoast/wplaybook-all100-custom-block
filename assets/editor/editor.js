@@ -40,6 +40,12 @@
 		return out.join( ' ' );
 	}
 
+	// 편집기에서 글 칸(RichText)이 블록 요소 안에 따로 있는 종류: 블록 요소엔 겉 클래스만, 글 칸엔 내용 자리 요소의 클래스
+	const SLOT_KINDS = {
+		listitem: { block: 'core/list-item', text: ':scope > .rich-text' },
+		button: { block: 'core/button', text: ':scope > .wp-block-button__link' },
+	};
+
 	const withKadenceClasses = createHigherOrderComponent( function ( BlockListBlock ) {
 		return function ( props ) {
 			const w = props.attributes && props.attributes.metadata && props.attributes.metadata.wpl;
@@ -47,7 +53,7 @@
 				return el( BlockListBlock, props );
 			}
 			// 목록 항목은 글 칸(rich-text)이 li 안에 따로 있으므로 li에는 겉 클래스만(글 칸 클래스는 decorate가 붙인다)
-			const cls = w.k === 'listitem' && Array.isArray( w.t ) && w.t[ 1 ] ? String( w.t[ 1 ].class || '' ) : pathClasses( w.t );
+			const cls = ( SLOT_KINDS[ w.k ] || w.k === 'panehead' ) && Array.isArray( w.t ) && w.t[ 1 ] ? String( w.t[ 1 ].class || '' ) : pathClasses( w.t );
 			const extra = 'wpl-k wpl-k-' + w.k + ' ' + cls;
 			return el( BlockListBlock, Object.assign( {}, props, { className: [ props.className, extra ].filter( Boolean ).join( ' ' ) } ) );
 		};
@@ -180,6 +186,7 @@
 				if ( r && r.css ) {
 					allCss += r.css;
 					inject();
+					decorate(); // 새 CSS로 아이콘 크기 등을 다시 잰다
 				}
 			} )
 			.catch( function () {} )
@@ -306,51 +313,105 @@
 		}
 		return false;
 	}
-	// 목록 항목: li 안 글 칸 앞에 원본 아이콘을 그려 넣고(편집 안 되는 장식), 글 칸에 원본 글 요소 클래스를 붙인다
-	function decorateListItems( doc, blocks ) {
+	// 목록 항목·버튼: 블록 요소 안 글 칸 앞뒤에 원본의 아이콘 등을 그려 넣고(편집 안 되는 장식), 글 칸에 원본 글 요소 클래스를 붙인다
+	function placeDeco( doc, host, ref, nodes, where ) {
+		const sig = String( JSON.stringify( nodes ).length );
+		let deco = host.querySelector( ':scope > [data-wpl-deco="' + where + '"]' );
+		if ( deco && deco.getAttribute( 'data-wpl-sig' ) === sig && ( where === 'before' ? deco.nextSibling === ref : ref.nextSibling === deco ) ) {
+			return;
+		}
+		if ( deco ) {
+			deco.remove();
+		}
+		if ( ! nodes.length ) {
+			return;
+		}
+		deco = doc.createElement( 'span' );
+		deco.setAttribute( 'data-wpl-deco', where );
+		deco.setAttribute( 'data-wpl-sig', sig );
+		deco.setAttribute( 'contenteditable', 'false' );
+		deco.setAttribute( 'aria-hidden', 'true' );
+		deco.style.display = 'contents';
+		nodes.forEach( function ( n ) {
+			const d = buildDom( doc, n, false );
+			if ( d ) {
+				deco.appendChild( d );
+			}
+		} );
+		host.insertBefore( deco, where === 'before' ? ref : ref.nextSibling );
+	}
+	function decorateSlots( doc, blocks ) {
 		blocks.forEach( function ( b ) {
 			const w = b.attributes && b.attributes.metadata && b.attributes.metadata.wpl;
-			if ( b.name === 'core/list-item' && w && w.k === 'listitem' && Array.isArray( w.t ) ) {
-				const li = doc.querySelector( '[data-block="' + b.clientId + '"]' );
-				const text = li && li.querySelector( ':scope > .rich-text' );
+			const sk = w && SLOT_KINDS[ w.k ];
+			if ( sk && b.name === sk.block && Array.isArray( w.t ) ) {
+				const host = doc.querySelector( '[data-block="' + b.clientId + '"]' );
+				const text = host && host.querySelector( sk.text );
 				if ( text ) {
 					const before = [];
+					const after = [];
 					let slotNode = null;
 					for ( let i = 2; i < w.t.length; i++ ) {
-						if ( hasSlot( w.t[ i ] ) ) {
+						if ( ! slotNode && hasSlot( w.t[ i ] ) ) {
 							slotNode = w.t[ i ];
-							break;
+						} else {
+							( slotNode ? after : before ).push( w.t[ i ] );
 						}
-						before.push( w.t[ i ] );
 					}
 					if ( slotNode && Array.isArray( slotNode ) ) {
 						addAttrs( text, { class: pathClasses( slotNode ) } );
 					}
-					const sig = JSON.stringify( before );
-					let deco = li.querySelector( ':scope > [data-wpl-deco]' );
-					if ( ! deco || deco.getAttribute( 'data-wpl-deco' ) !== String( sig.length ) ) {
-						if ( deco ) {
-							deco.remove();
+					placeDeco( doc, host, text, before, 'before' );
+					placeDeco( doc, host, text, after, 'after' );
+				}
+			}
+			if ( b.innerBlocks && b.innerBlocks.length ) {
+				decorateSlots( doc, b.innerBlocks );
+			}
+		} );
+	}
+
+	// 아코디언 제목: 편집기는 h3 > button > (글 칸 span + 아이콘 span). 원본 틀의 button·제목 span·아이콘 클래스를 각각 붙인다
+	function findTag( n, test ) {
+		if ( ! Array.isArray( n ) ) {
+			return null;
+		}
+		if ( test( n ) ) {
+			return n;
+		}
+		for ( let i = 2; i < n.length; i++ ) {
+			const f = findTag( n[ i ], test );
+			if ( f ) {
+				return f;
+			}
+		}
+		return null;
+	}
+	function decoratePaneHeads( doc, blocks ) {
+		blocks.forEach( function ( b ) {
+			const w = b.attributes && b.attributes.metadata && b.attributes.metadata.wpl;
+			if ( b.name === 'core/accordion-heading' && w && w.k === 'panehead' && Array.isArray( w.t ) ) {
+				const host = doc.querySelector( '[data-block="' + b.clientId + '"]' );
+				const btn = host && host.querySelector( '.wp-block-accordion-heading__toggle' );
+				if ( btn ) {
+					const bt = findTag( w.t, function ( n ) { return n[ 0 ] === 'button'; } );
+					if ( bt ) {
+						addAttrs( btn, bt[ 1 ] );
+						const title = btn.querySelector( '.wp-block-accordion-heading__toggle-title' );
+						const slot = bt.slice( 2 ).filter( hasSlot )[ 0 ];
+						if ( title && slot ) {
+							addAttrs( title, { class: pathClasses( slot ) } );
 						}
-						if ( before.length ) {
-							const frag = doc.createElement( 'span' );
-							frag.setAttribute( 'data-wpl-deco', String( sig.length ) );
-							frag.setAttribute( 'contenteditable', 'false' );
-							frag.setAttribute( 'aria-hidden', 'true' );
-							frag.style.display = 'contents';
-							before.forEach( function ( n ) {
-								const d = buildDom( doc, n, false );
-								if ( d ) {
-									frag.appendChild( d );
-								}
-							} );
-							li.insertBefore( frag, text );
+						const icon = btn.querySelector( '.wp-block-accordion-heading__toggle-icon' );
+						const it = findTag( bt, function ( n ) { return n[ 1 ] && /kt-blocks-accordion-icon-trigger/.test( n[ 1 ].class || '' ); } );
+						if ( icon && it ) {
+							addAttrs( icon, it[ 1 ] );
 						}
 					}
 				}
 			}
 			if ( b.innerBlocks && b.innerBlocks.length ) {
-				decorateListItems( doc, b.innerBlocks );
+				decoratePaneHeads( doc, b.innerBlocks );
 			}
 		} );
 	}
@@ -387,14 +448,108 @@
 		} );
 	}
 
+	// 아이콘 달린 제목: 편집기에서 제목 요소 자체가 글 칸이라 안에 요소를 넣을 수 없다.
+	// 원본 아이콘을 잠깐 그려 크기·색·여백을 재고, 그 모양을 ::before/::after(마스크)로 그린다.
+	function decorateHeadIcons( doc, blocks ) {
+		blocks.forEach( function ( b ) {
+			const w = b.attributes && b.attributes.metadata && b.attributes.metadata.wpl;
+			if ( w && w.k === 'heading' && Array.isArray( w.t ) ) {
+				const host = doc.querySelector( '[data-block="' + b.clientId + '"]' );
+				let icon = null;
+				let side = 'before';
+				let seenSlot = false;
+				for ( let i = 2; i < w.t.length; i++ ) {
+					const n = w.t[ i ];
+					if ( hasSlot( n ) ) {
+						seenSlot = true;
+					} else if ( ! icon && Array.isArray( n ) && n[ 1 ] && /(^|\s)kb-adv-heading-icon(\s|$)/.test( String( n[ 1 ].class || '' ) ) ) {
+						icon = n;
+						side = seenSlot ? 'after' : 'before';
+					}
+				}
+				if ( host && icon ) {
+					const sig = String( JSON.stringify( icon ).length ) + side + host.className.length + ':' + allCss.length;
+					if ( host.getAttribute( 'data-wpl-hico' ) !== sig ) {
+						const probe = doc.createElement( host.tagName );
+						probe.className = host.className;
+						Array.prototype.forEach.call( host.attributes, function ( at ) {
+							if ( /^data-kb-/.test( at.name ) ) {
+								probe.setAttribute( at.name, at.value );
+							}
+						} );
+						probe.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;';
+						const ic = buildDom( doc, icon, false );
+						probe.appendChild( ic );
+						( host.parentNode || doc.body ).appendChild( probe );
+						const cs = doc.defaultView.getComputedStyle( ic );
+						const svg = ic.querySelector( 'svg' );
+						const r = svg ? svg.getBoundingClientRect() : { width: 0, height: 0 };
+						const v = {
+							'--wpl-ico-c': cs.color,
+							'--wpl-ico-w': r.width + 'px',
+							'--wpl-ico-h': r.height + 'px',
+							'--wpl-ico-p': cs.padding,
+							'--wpl-ico-m': cs.margin,
+						};
+						probe.remove();
+						let url = '';
+						if ( svg ) {
+							const s = svg.cloneNode( true );
+							s.setAttribute( 'xmlns', 'http://www.w3.org/2000/svg' );
+							s.setAttribute( 'width', String( r.width ) );
+							s.setAttribute( 'height', String( r.height ) );
+							s.style.color = '#000';
+							url = 'url("data:image/svg+xml,' + encodeURIComponent( s.outerHTML ).replace( /'/g, '%27' ).replace( /"/g, '%22' ) + '")';
+						}
+						v[ '--wpl-ico' ] = url;
+						Object.keys( v ).forEach( function ( k ) {
+							host.style.setProperty( k, v[ k ] );
+						} );
+						host.classList.add( 'wpl-hico', 'wpl-hico-' + side );
+						if ( r.width ) {
+							host.setAttribute( 'data-wpl-hico', sig ); // 못 쟀으면(CSS 오기 전) 다음에 다시
+						}
+					}
+				}
+			}
+			if ( b.innerBlocks && b.innerBlocks.length ) {
+				decorateHeadIcons( doc, b.innerBlocks );
+			}
+		} );
+	}
+
+	// 원본 뿌리 요소의 data-* 속성(예: 제목의 data-kb-block — 원본 CSS 선택자가 쓴다)을 편집기 블록에도 붙인다
+	function decorateRootAttrs( doc, blocks ) {
+		blocks.forEach( function ( b ) {
+			const w = b.attributes && b.attributes.metadata && b.attributes.metadata.wpl;
+			const a = w && Array.isArray( w.t ) && w.t[ 1 ];
+			if ( a ) {
+				const host = doc.querySelector( '[data-block="' + b.clientId + '"]' );
+				if ( host ) {
+					Object.keys( a ).forEach( function ( k ) {
+						if ( /^data-(?!block$|type$|title$|wpl)[a-z0-9-]+$/i.test( k ) && host.getAttribute( k ) !== String( a[ k ] ) ) {
+							host.setAttribute( k, a[ k ] );
+						}
+					} );
+				}
+			}
+			if ( b.innerBlocks && b.innerBlocks.length ) {
+				decorateRootAttrs( doc, b.innerBlocks );
+			}
+		} );
+	}
+
 	function decorate() {
 		const frame = document.querySelector( 'iframe[name="editor-canvas"]' );
 		const doc = frame && frame.contentDocument ? frame.contentDocument : document;
 		const be = select( 'core/block-editor' );
 		if ( doc && be ) {
+			decorateRootAttrs( doc, be.getBlocks() );
 			decorateTables( doc, be.getBlocks() );
-			decorateListItems( doc, be.getBlocks() );
+			decorateSlots( doc, be.getBlocks() );
 			decorateImages( doc, be.getBlocks() );
+			decoratePaneHeads( doc, be.getBlocks() );
+			decorateHeadIcons( doc, be.getBlocks() );
 		}
 	}
 

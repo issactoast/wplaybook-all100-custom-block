@@ -31,7 +31,43 @@ class WPL_All100_Editor {
 		}
 		wp_enqueue_style( 'wplaybook-all100-editor', WPL_All100_Assets::url( 'assets/editor/editor.css' ), array(), WPL_ALL100_VERSION );
 		$pal = WPL_All100_Assets::palette_css();
-		wp_add_inline_style( 'wplaybook-all100-editor', $pal . self::kind_css() );
+		$smooth = self::theme_smoothing() ? ':root .editor-styles-wrapper .wpl-k{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}' : '';
+		wp_add_inline_style( 'wplaybook-all100-editor', $pal . self::kind_css() . $smooth );
+	}
+
+	/**
+	 * 테마가 공개 화면 전체(html·body)에 글자 다듬기(antialiased)를 켜는지.
+	 * GeneratePress·Kadence 테마 등은 켜지만 편집기 CSS에는 넣지 않아, 편집기 글자만 더 굵어 보인다.
+	 * 테마 CSS 파일을 한 번 훑어 보고 테마·버전별로 기억한다.
+	 */
+	public static function theme_smoothing() {
+		$theme = wp_get_theme();
+		$key   = 'wplaybook_all100_smooth_' . md5( get_stylesheet() . '|' . $theme->get( 'Version' ) . '|' . get_template() );
+		$hit   = get_transient( $key );
+		if ( false !== $hit ) {
+			return '1' === $hit;
+		}
+		$found = false;
+		$dirs  = array_unique( array( get_stylesheet_directory(), get_template_directory() ) );
+		foreach ( $dirs as $dir ) {
+			$files = array_merge(
+				(array) glob( $dir . '/*.css' ),
+				(array) glob( $dir . '/css/*.css' ),
+				(array) glob( $dir . '/assets/css/*.css' )
+			);
+			foreach ( array_slice( $files, 0, 40 ) as $f ) {
+				if ( ! is_file( $f ) || filesize( $f ) > 1048576 ) {
+					continue;
+				}
+				$css = (string) file_get_contents( $f );
+				if ( preg_match( '/(?:^|[};])\s*(?:html|body|:root)(?:\s*,\s*(?:html|body|:root))*\s*\{[^}]*-webkit-font-smoothing\s*:\s*antialiased/i', $css ) ) {
+					$found = true;
+					break 2;
+				}
+			}
+		}
+		set_transient( $key, $found ? '1' : '0', WEEK_IN_SECONDS );
+		return $found;
 	}
 
 	/** 원본 공통 CSS(base + 종류별)를 편집기용으로 바꿔 한 덩어리로(파일이 바뀔 때만 다시 만든다) */
@@ -47,6 +83,7 @@ class WPL_All100_Editor {
 		foreach ( $files as $f ) {
 			$sig .= '|' . $f . ':' . (int) @filemtime( WPL_ALL100_DIR . 'assets/kadence/css/' . $f . '.css' );
 		}
+		$sig   .= '|fx:' . (int) @filemtime( WPL_ALL100_DIR . self::EFFECTS );
 		$sig   .= '|after:' . (int) @filemtime( WPL_ALL100_DIR . 'assets/editor/editor-after.css' ) . '|php:' . (int) @filemtime( __FILE__ );
 		$key    = 'wplaybook_all100_editor_kind_css';
 		$cached = get_transient( $key );
@@ -57,6 +94,8 @@ class WPL_All100_Editor {
 		foreach ( $files as $f ) {
 			$css .= (string) @file_get_contents( WPL_ALL100_DIR . 'assets/kadence/css/' . $f . '.css' ) . "\n";
 		}
+		// 워플 효과 CSS(공개 화면은 그대로, 편집기는 같은 방식으로 바꿔서)
+		$css .= (string) @file_get_contents( WPL_ALL100_DIR . self::EFFECTS ) . "\n";
 		$css = WPL_All100_Assets::clean_css( self::rewrite( $css ) . (string) @file_get_contents( WPL_ALL100_DIR . 'assets/editor/editor-after.css' ) );
 		set_transient( $key, array( 'sig' => md5( $sig ), 'css' => $css ), WEEK_IN_SECONDS );
 		return $css;
@@ -106,13 +145,40 @@ class WPL_All100_Editor {
 		);
 		$css = preg_replace( '/\s*>\s*\.(kt-inside-inner-col|kt-row-column-wrap)(?![A-Za-z0-9_-])/', '', $css );
 		// 아이콘 목록: 편집기에서는 겉 div와 ul이 한 요소(ul)
+		// 아코디언: 편집기에서는 겉 div·wrap·inner-wrap이 한 요소, 패널과 그 안쪽 칸, 제목의 두 span도 각각 한 요소
+		$css = self::join( $css, 'wp-block-kadence-accordion|kt-accordion-wrap|kt-accordion-id[A-Za-z0-9_-]+|kt-accordion-has-\d+-panes|kt-accodion-icon-style-[A-Za-z0-9_-]+|kt-accodion-icon-side-[a-z]+|kt-pane-header-alignment-[a-z]+|kt-active-pane-\d+', 'kt-accordion-wrap|kt-accordion-inner-wrap' );
+		$css = self::join( $css, 'kt-accordion-panel', 'kt-accordion-panel-inner' );
+		$css = self::join( $css, 'kt-blocks-accordion-title-wrap', 'kt-blocks-accordion-title' );
 		// 이미지: 편집기에서는 겉 div와 figure가 한 요소(figure)
-		$css = preg_replace( '/((?:[^\s>+~,{}]*)\.(?:wp-block-kadence-image|kb-image[A-Za-z0-9_-]+)(?![A-Za-z0-9_-])(?:[^\s>+~,{}]*))\s*(?:>\s*)?(?:figure(?![A-Za-z0-9_-])((?:[.:\[][^\s>+~,{}]*)?)|(\.align(?:center|left|right|none|wide|full))(?![A-Za-z0-9_-]))/', '$1:is(figure)$2$3', $css );
-		$css = preg_replace( '/((?:[^\s>+~,{}]*)\.(?:wp-block-kadence-iconlist|kt-svg-icon-list-items[A-Za-z0-9_-]*|kt-(?:tablet-|mobile-)?svg-icon-list-columns-\d+)(?:[^\s>+~,{}]*))\s*(?:>\s*)?ul\.kt-svg-icon-list(?![A-Za-z0-9_-])/', '$1.kt-svg-icon-list', $css );
+		$css = preg_replace( '/(' . self::C . '\.(?:wp-block-kadence-image|kb-image[A-Za-z0-9_-]+)(?![A-Za-z0-9_-])' . self::C . ')\s*(?:>\s*)?(?:figure(?![A-Za-z0-9_-])((?:[.:\[][^\s>+~,{}]*)?)|(\.align(?:center|left|right|none|wide|full))(?![A-Za-z0-9_-]))/', '$1:is(figure)$2$3', $css );
+		$css = preg_replace( '/(' . self::C . '\.(?:wp-block-kadence-iconlist|kt-svg-icon-list-items[A-Za-z0-9_-]*|kt-(?:tablet-|mobile-)?svg-icon-list-columns-\d+)' . self::C . ')\s*(?:>\s*)?ul\.kt-svg-icon-list(?![A-Za-z0-9_-])/', '$1.kt-svg-icon-list', $css );
 		return self::prefix( $css );
 	}
 
-	const SCOPE = ':root .editor-styles-wrapper';
+	/** 편집기에서 한 요소로 합쳐지는 부모·자식: "부모 (>) .자식"을 "부모.자식"으로(사슬이면 되풀이) */
+	private static function join( $css, $parent, $child ) {
+		$re = '/(' . self::C . '\.(?:' . $parent . ')(?![A-Za-z0-9_-])' . self::C . ')\s*(?:>\s*)?(\.(?:' . $child . ')(?![A-Za-z0-9_-]))/';
+		for ( $i = 0; $i < 4; $i++ ) {
+			$next = preg_replace( $re, '$1$2', $css );
+			if ( $next === $css ) {
+				break;
+			}
+			$css = $next;
+		}
+		return $css;
+	}
+
+	/** 선택자 한 덩어리(합성 선택자): 괄호 안은 띄어쓰기도 허용 */
+	const C = '(?:[^\\s>+~,{}()]|\\([^()]*\\))*';
+
+	/**
+	 * 편집기용 원본 CSS 앞머리. :not(#wpl-scope)로 아이디 한 개 점수를 더해, 편집기·테마의 기본 규칙
+	 * (예: .wp-block-buttons > .wp-block-button 을 다섯 번 겹친 0,6,0 여백 규칙)보다 원본 규칙이 앞서게 한다.
+	 * 원본 규칙끼리의 앞뒤 관계는 모두 같은 점수가 더해지므로 그대로다.
+	 */
+	const SCOPE = ':root .editor-styles-wrapper:not(#wpl-scope)';
+
+	const EFFECTS = 'assets/css/wplaybook-all100-custom-block.css';
 
 	/** 규칙마다 선택자 앞에 SCOPE를 붙인다(@media 등은 안쪽만, @keyframes·@font-face는 그대로) */
 	public static function prefix( $css ) {
