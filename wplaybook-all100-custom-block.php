@@ -16,6 +16,27 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+define( 'WPL_ALL100_FILE', __FILE__ );
+define( 'WPL_ALL100_VERSION', '2.0.0-dev' );
+define( 'WPL_ALL100_DIR', plugin_dir_path( __FILE__ ) );
+
+// 기본 블록 → 원본과 같은 화면(Kadence 없이도)
+require_once __DIR__ . '/includes/class-wpl-render.php';
+require_once __DIR__ . '/includes/class-wpl-assets.php';
+require_once __DIR__ . '/includes/class-wpl-toc.php';
+require_once __DIR__ . '/includes/class-wpl-blocks.php';
+require_once __DIR__ . '/includes/class-wpl-patterns.php';
+require_once __DIR__ . '/includes/class-wpl-license.php';
+require_once __DIR__ . '/includes/class-wpl-admin.php';
+WPL_All100_Render::init();
+WPL_All100_Assets::init();
+WPL_All100_Blocks::init();
+WPL_All100_Patterns::init();
+WPL_All100_License::init();
+if ( is_admin() ) {
+	WPL_All100_Admin::init();
+}
+
 // 깃허브 자동 업데이트 구현 (Plugin Update Checker)
 require 'plugin-update-checker/plugin-update-checker.php';
 $wplaybook_update_checker = YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(

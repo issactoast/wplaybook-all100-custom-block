@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wplaybook/pattern",
+	"title": "워플 패턴",
+	"category": "design",
+	"icon": "layout",
+	"description": "워플 패턴을 이름으로 찾아 넣습니다. 넣으면 일반 블록으로 바뀝니다.",
+	"keywords": [ "워플", "wplaybook", "패턴" ],
+	"textdomain": "wplaybook-all100-custom-block",
+	"attributes": {
+		"id": { "type": "number", "default": 0 }
+	},
+	"supports": { "html": false, "reusable": false, "inserter": true },
+	"editorScript": "file:./index.js"
+}
