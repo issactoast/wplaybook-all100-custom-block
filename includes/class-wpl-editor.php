@@ -31,24 +31,34 @@ class WPL_All100_Editor {
 		}
 		wp_enqueue_style( 'wplaybook-all100-editor', WPL_All100_Assets::url( 'assets/editor/editor.css' ), array(), WPL_ALL100_VERSION );
 		$pal = WPL_All100_Assets::palette_css();
-		$smooth = self::theme_smoothing() ? ':root .editor-styles-wrapper .wpl-k{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}' : '';
-		wp_add_inline_style( 'wplaybook-all100-editor', $pal . self::kind_css() . $smooth );
+		$g     = self::theme_globals();
+		$extra = '';
+		if ( $g['smooth'] ) {
+			$extra .= ':root .editor-styles-wrapper .wpl-k{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}';
+		}
+		if ( $g['border'] ) {
+			// 점수 0: 원본 규칙이 content-box를 정하면 그쪽이 이긴다
+			$extra .= ':where(.editor-styles-wrapper .wpl-k),:where(.editor-styles-wrapper .wpl-k) *,:where(.editor-styles-wrapper .wpl-k) ::before,:where(.editor-styles-wrapper .wpl-k) ::after,:where(.editor-styles-wrapper .wpl-k)::before,:where(.editor-styles-wrapper .wpl-k)::after{box-sizing:border-box}';
+		}
+		wp_add_inline_style( 'wplaybook-all100-editor', $pal . self::kind_css() . $extra );
 	}
 
 	/**
-	 * 테마가 공개 화면 전체(html·body)에 글자 다듬기(antialiased)를 켜는지.
-	 * GeneratePress·Kadence 테마 등은 켜지만 편집기 CSS에는 넣지 않아, 편집기 글자만 더 굵어 보인다.
-	 * 테마 CSS 파일을 한 번 훑어 보고 테마·버전별로 기억한다.
+	 * 테마가 공개 화면 전체에 거는 설정 중 편집기 CSS에는 없는 것.
+	 * - smooth: html·body 글자 다듬기(antialiased). 없으면 편집기 글자만 더 굵어 보인다.
+	 * - border: 모든 요소 box-sizing: border-box(html 에 border-box + * 에 inherit 포함). 없으면 폭을 정한 요소가 넓어진다.
+	 * GeneratePress·Kadence 테마 등은 둘 다 켠다. 테마 CSS 파일을 한 번 훑어 보고 테마·버전별로 기억한다.
 	 */
-	public static function theme_smoothing() {
+	public static function theme_globals() {
 		$theme = wp_get_theme();
-		$key   = 'wplaybook_all100_smooth_' . md5( get_stylesheet() . '|' . $theme->get( 'Version' ) . '|' . get_template() );
+		$key   = 'wplaybook_all100_tglobals_' . md5( get_stylesheet() . '|' . $theme->get( 'Version' ) . '|' . get_template() );
 		$hit   = get_transient( $key );
-		if ( false !== $hit ) {
-			return '1' === $hit;
+		if ( is_array( $hit ) && isset( $hit['smooth'], $hit['border'] ) ) {
+			return $hit;
 		}
-		$found = false;
-		$dirs  = array_unique( array( get_stylesheet_directory(), get_template_directory() ) );
+		$out  = array( 'smooth' => false, 'border' => false );
+		$root = '(?:^|[};])\\s*(?:html|body|:root|\\*)(?:\\s*,\\s*(?:html|body|:root|\\*|::?before|::?after|\\*::?before|\\*::?after))*\\s*\\{[^}]*';
+		$dirs = array_unique( array( get_stylesheet_directory(), get_template_directory() ) );
 		foreach ( $dirs as $dir ) {
 			$files = array_merge(
 				(array) glob( $dir . '/*.css' ),
@@ -60,14 +70,16 @@ class WPL_All100_Editor {
 					continue;
 				}
 				$css = (string) file_get_contents( $f );
-				if ( preg_match( '/(?:^|[};])\s*(?:html|body|:root)(?:\s*,\s*(?:html|body|:root))*\s*\{[^}]*-webkit-font-smoothing\s*:\s*antialiased/i', $css ) ) {
-					$found = true;
-					break 2;
+				if ( ! $out['smooth'] && preg_match( '/' . $root . '-webkit-font-smoothing\\s*:\\s*antialiased/i', $css ) ) {
+					$out['smooth'] = true;
+				}
+				if ( ! $out['border'] && preg_match( '/' . $root . 'box-sizing\\s*:\\s*border-box/i', $css ) ) {
+					$out['border'] = true;
 				}
 			}
 		}
-		set_transient( $key, $found ? '1' : '0', WEEK_IN_SECONDS );
-		return $found;
+		set_transient( $key, $out, WEEK_IN_SECONDS );
+		return $out;
 	}
 
 	/** 원본 공통 CSS(base + 종류별)를 편집기용으로 바꿔 한 덩어리로(파일이 바뀔 때만 다시 만든다) */
@@ -130,6 +142,8 @@ class WPL_All100_Editor {
 	/** 편집기용 CSS: "겉 > 안쪽 칸"을 한 요소로 합치고, 편집기 기본 스타일보다 앞서도록 선택자 앞에 편집 화면을 붙인다 */
 	public static function rewrite( $css ) {
 		$css = preg_replace( '#/\*.*?\*/#s', '', $css );
+		// 공개 화면의 본문 칸(.entry-content)으로 시작하는 선택자: 편집기에서는 SCOPE가 본문 칸이므로 앞머리를 뗀다
+		$css = preg_replace( '/(^|[{},]\s*)\.entry-content(?::not\([^()]*\))?\s+(?=[.#\[:a-z])/i', '$1', $css );
 		// 겉 칸(column)의 세로 정렬: 원본은 flex의 justify-content, 편집기(한 요소, block)는 align-content로
 		$css = preg_replace_callback(
 			'/([^{}]+)\{([^{}]*justify-content\s*:\s*([^;}!]+)[^{}]*)\}/',
