@@ -87,10 +87,12 @@ class WPL_All100_Assets {
 	}
 
 	/** 쓰인 종류에 맞춰 원본 CSS·JS를 싣는다 */
-	public static function enqueue_kinds( $kinds, $content = '' ) {
+	public static function enqueue_kinds( $kinds, $content = '', $with_js = true ) {
 		$ver = WPL_ALL100_VERSION;
 		if ( empty( self::$enqueued['base'] ) ) {
 			wp_enqueue_style( 'wplaybook-kb-base', self::url( 'assets/kadence/css/base.css' ), array(), $ver );
+			// 기본 버튼 CSS(.wp-block-button__link{cursor:pointer})가 링크 없는 원본 버튼(span)에 손가락 커서를 주지 않게
+			wp_add_inline_style( 'wplaybook-kb-base', 'span.wp-block-kadence-singlebtn.wp-block-button__link{cursor:auto}' );
 			self::$enqueued['base'] = true;
 		}
 		foreach ( $kinds as $k ) {
@@ -103,6 +105,9 @@ class WPL_All100_Assets {
 					self::$enqueued[ 'css-' . $f ] = true;
 				}
 			}
+		}
+		if ( ! $with_js ) {
+			return;
 		}
 		$js = function ( $h, $file, $deps = array() ) use ( $ver ) {
 			wp_enqueue_script( $h, WPL_All100_Assets::url( 'assets/kadence/js/' . $file ), $deps, $ver, true );
@@ -177,14 +182,22 @@ class WPL_All100_Assets {
 
 	/** 색 변수: Kadence 테마는 자기 팔레트를 쓰고, 다른 테마에는 워플 팔레트를 낸다 */
 	public static function palette() {
+		if ( '' === self::palette_css() ) {
+			return;
+		}
+		echo '<style id="wplaybook-all100-palette">' . esc_html( self::palette_css() ) . "</style>\n";
+	}
+
+	/** 워플 팔레트 CSS(테마 색을 따르게 했거나 Kadence 테마면 빈 값) */
+	public static function palette_css() {
 		$mode = get_option( self::PALETTE_OPTION, 'all100' );
 		if ( 'theme' === $mode || 'kadence' === get_template() ) {
-			return;
+			return '';
 		}
 		$vars = '';
 		foreach ( self::PALETTE as $i => $hex ) {
 			$vars .= '--global-palette' . ( $i + 1 ) . ':' . $hex . ';';
 		}
-		echo '<style id="wplaybook-all100-palette">:root{' . esc_html( $vars ) . "}</style>\n";
+		return ':root{' . $vars . '}';
 	}
 }

@@ -269,9 +269,9 @@ class WPL_All100_Render {
 					}
 				}
 				$extra['style'] = self::attr( $attrs, 'style' );
-				$cells_html    .= self::build( $ct, $cell[3], $extra );
+				$cells_html    .= "\n" . self::build( $ct, $cell[3], $extra );
 			}
-			$out .= self::build( $rt['r'], '', array(), $cells_html );
+			$out .= "\n" . self::build( $rt['r'], '', array(), $cells_html . "\n" );
 		}
 		$r = self::root( $html );
 		return self::build( $t, $out, array( 'class' => $r ? $r['class'] : '', 'style' => $r ? $r['style'] : '' ) );

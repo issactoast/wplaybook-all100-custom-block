@@ -28,11 +28,13 @@ require_once __DIR__ . '/includes/class-wpl-blocks.php';
 require_once __DIR__ . '/includes/class-wpl-patterns.php';
 require_once __DIR__ . '/includes/class-wpl-license.php';
 require_once __DIR__ . '/includes/class-wpl-admin.php';
+require_once __DIR__ . '/includes/class-wpl-editor.php';
 WPL_All100_Render::init();
 WPL_All100_Assets::init();
 WPL_All100_Blocks::init();
 WPL_All100_Patterns::init();
 WPL_All100_License::init();
+WPL_All100_Editor::init();
 if ( is_admin() ) {
 	WPL_All100_Admin::init();
 }
