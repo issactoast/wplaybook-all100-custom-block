@@ -24,6 +24,10 @@ class WPL_All100_Blocks {
 		register_block_type( WPL_ALL100_DIR . 'blocks/pattern', array( 'render_callback' => '__return_empty_string' ) );
 		$handle = generate_block_asset_handle( 'wplaybook/pattern', 'editorScript' );
 		wp_add_inline_script( $handle, 'window.wplAll100 = ' . wp_json_encode( array( 'patterns' => WPL_All100_Patterns::index_for_editor() ) ) . ';', 'before' );
+		// 두 블록의 아이콘(워플 로고)
+		$logo = 'window.wplAll100Logo = ' . wp_json_encode( WPL_All100_Assets::url( 'assets/img/wplaybook-logo.png' ) ) . ';';
+		wp_add_inline_script( $handle, $logo, 'before' );
+		wp_add_inline_script( generate_block_asset_handle( 'wplaybook/toc', 'editorScript' ), $logo, 'before' );
 	}
 
 	/** Kadence 목차 속성(kb)으로 Kadence와 같은 목차 HTML을 낸다 */
