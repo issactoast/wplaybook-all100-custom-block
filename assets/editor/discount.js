@@ -9,6 +9,7 @@
  * - 금액을 숫자로 읽을 수 없거나 세일 금액이 원래 금액보다 작지 않으면 건드리지 않는다.
  * - 소수점 아래는 버린다(15,000원 → 10,360원 = 30%).
  * Kadence 블록(kadence/advancedheading)과 기본 블록(core/paragraph) 모두 같은 방식으로 다룬다.
+ * 아마존 상품 박스는 계산하지 않는다(아마존 제휴는 API로 받은 가격만 보여 줄 수 있어 할인 표시를 더하지 않음).
  */
 ( function ( wp ) {
 	if ( ! wp || ! wp.data ) {
@@ -111,15 +112,27 @@
 		return m ? m[ 0 ] : '';
 	}
 
+	// 아마존 상품 박스(겉 블록 클래스 wpl-design-product-amazon-*)인지
+	const AMAZON = /wpl-design-product-amazon/;
+	function isAmazon( b ) {
+		const a = b.attributes || {};
+		if ( AMAZON.test( a.className || '' ) ) {
+			return true;
+		}
+		const w = a.metadata && a.metadata.wpl;
+		return !! ( w && w.t && AMAZON.test( JSON.stringify( w.t ) ) );
+	}
+
 	const seen = new Map(); // 줄(부모 블록) → "원래|세일" 마지막 값
 	let lastBlocks = null;
 	let busy = false;
 
-	function visit( blocks, live, changes ) {
+	function visit( blocks, live, changes, skip ) {
 		blocks.forEach( function ( b ) {
 			const kids = b.innerBlocks || [];
+			const off = skip || isAmazon( b );
 			if ( kids.length ) {
-				const row = findRow( kids );
+				const row = off ? null : findRow( kids );
 				if ( row ) {
 					live.add( b.clientId );
 					const o = money( origText( row ) );
@@ -150,7 +163,7 @@
 						}
 					}
 				}
-				visit( kids, live, changes );
+				visit( kids, live, changes, off );
 			}
 		} );
 	}
@@ -198,5 +211,5 @@
 	subscribe( check );
 
 	// 확인용(편집기 콘솔): wp.wplDiscount.money('15,000원')
-	wp.wplDiscount = { money: money, findRow: findRow, replacePct: replacePct };
+	wp.wplDiscount = { money: money, findRow: findRow, replacePct: replacePct, isAmazon: isAmazon };
 } )( window.wp );
