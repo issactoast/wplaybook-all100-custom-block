@@ -16,12 +16,13 @@ class WPL_All100_Blocks {
 	}
 
 	public static function register() {
+		// 자리 표시 블록: 편집기에서 곧바로 패턴 블록들로 바뀌므로 공개 화면에는 아무것도 내지 않는다.
+		// 목차보다 먼저 등록해야 "/워플" 목록 맨 위에 '워플 패턴 대시보드'가 온다
+		register_block_type( WPL_ALL100_DIR . 'blocks/pattern', array( 'render_callback' => '__return_empty_string' ) );
 		register_block_type(
 			WPL_ALL100_DIR . 'blocks/toc',
 			array( 'render_callback' => array( __CLASS__, 'render_toc' ) )
 		);
-		// 자리 표시 블록: 편집기에서 곧바로 패턴 블록들로 바뀌므로 공개 화면에는 아무것도 내지 않는다
-		register_block_type( WPL_ALL100_DIR . 'blocks/pattern', array( 'render_callback' => '__return_empty_string' ) );
 		$handle = generate_block_asset_handle( 'wplaybook/pattern', 'editorScript' );
 		wp_add_inline_script( $handle, 'window.wplAll100 = ' . wp_json_encode( array( 'patterns' => WPL_All100_Patterns::index_for_editor() ) ) . ';', 'before' );
 		// 두 블록의 아이콘(워플 로고)

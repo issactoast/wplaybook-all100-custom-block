@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "wplaybook/pattern",
-	"title": "워플 패턴",
+	"title": "워플 패턴 대시보드",
 	"category": "design",
 	"icon": "layout",
 	"description": "워플 패턴을 이름으로 찾아 넣습니다. 넣으면 일반 블록으로 바뀝니다.",

@@ -101,6 +101,8 @@ class WPL_All100_Patterns {
 				'id'    => (int) $p['id'],
 				'title' => $p['title'],
 				'cats'  => array_values( (array) $p['cats'] ),
+				// 고르기 창의 미리 보기 그림 주소(피드가 주면 그 값, 없으면 빈 값)
+				'thumb' => (string) apply_filters( 'wplaybook_all100_pattern_thumb', isset( $p['thumb'] ) ? esc_url_raw( $p['thumb'] ) : '', $p ),
 			);
 		}
 		return $out;
