@@ -22,6 +22,8 @@ class WPL_All100_Editor {
 
 	public static function script() {
 		wp_enqueue_script( 'wplaybook-all100-editor', WPL_All100_Assets::url( 'assets/editor/editor.js' ), array( 'wp-hooks', 'wp-compose', 'wp-element', 'wp-data', 'wp-api-fetch', 'wp-block-editor' ), WPL_ALL100_VERSION, true );
+		// 상품 박스: 원래 금액·세일 금액을 고치면 할인율을 다시 계산
+		wp_enqueue_script( 'wplaybook-all100-discount', WPL_All100_Assets::url( 'assets/editor/discount.js' ), array( 'wp-data', 'wp-block-editor' ), WPL_ALL100_VERSION, true );
 	}
 
 	/** 편집기 안(iframe)에 원본 공통 CSS·팔레트·편집기 보정 CSS */
