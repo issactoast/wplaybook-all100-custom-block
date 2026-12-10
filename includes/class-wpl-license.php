@@ -87,6 +87,8 @@ class WPL_All100_License {
 				'cats'     => array_map( 'sanitize_text_field', (array) ( $it['cats'] ?? array() ) ),
 				'keywords' => array_map( 'sanitize_text_field', (array) ( $it['keywords'] ?? array() ) ),
 				'content'  => (string) $it['content'],
+				// 대시보드 미리 보기 그림(커뮤니티 서버의 패턴 대표 이미지)
+				'thumb'    => esc_url_raw( (string) ( $it['thumb'] ?? '' ) ),
 			);
 		}
 		$css = array();
