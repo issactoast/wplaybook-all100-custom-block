@@ -49,7 +49,7 @@
 			'.wpl-picker__card{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:10px;cursor:pointer;text-align:left}' +
 			'.wpl-picker__card:hover{border-color:#949494}' +
 			'.wpl-picker__card:focus{border-color:var(--wp-admin-theme-color,#3858e9);box-shadow:0 0 0 2px var(--wp-admin-theme-color,#3858e9);outline:none}' +
-			'.wpl-picker__thumb{height:150px;border-radius:4px;background:#f6f7f7;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#8c8f94;font-size:12px}' +
+			'.wpl-picker__thumb{height:150px;border-radius:4px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#8c8f94;font-size:12px}' +
 			'.wpl-picker__thumb img{width:100%;height:100%;object-fit:contain}' +
 			'.wpl-picker__title{font-size:13px;color:#1e1e1e;line-height:1.4}' +
 			'.wpl-picker__empty{grid-column:1/-1;color:#757575;padding:40px 0;text-align:center}';
