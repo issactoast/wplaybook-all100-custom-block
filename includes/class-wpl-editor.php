@@ -44,6 +44,15 @@ class WPL_All100_Editor {
 			// 점수 0: 원본 규칙이 content-box를 정하면 그쪽이 이긴다
 			$extra .= ':where(.editor-styles-wrapper .wpl-k),:where(.editor-styles-wrapper .wpl-k) *,:where(.editor-styles-wrapper .wpl-k) ::before,:where(.editor-styles-wrapper .wpl-k) ::after,:where(.editor-styles-wrapper .wpl-k)::before,:where(.editor-styles-wrapper .wpl-k)::after{box-sizing:border-box}';
 		}
+		if ( defined( 'KADENCE_BLOCKS_VERSION' ) ) {
+			$extra .= self::kadence_fx_css();
+			// Kadence 편집기는 제목 블록 CSS 전체(.wp-block-kadence-advancedheading mark{color:#f76a0c})를 싣는다.
+			// 공개 화면 원본은 kt-highlight 가 없는 강조(mark)에 색을 주지 않으므로(브라우저 기본색), 우리 블록에서는 그 규칙만 되돌린다.
+			// 점수 0,1,2: Kadence 규칙(0,1,1)보다 높고, 테마의 색 클래스(.editor-styles-wrapper .has-…-color, 0,2,0)보다 낮다.
+			$extra .= ':where(.editor-styles-wrapper) :is(p,h1,h2,h3,h4,h5,h6,div,span):where(.wpl-k,.wpl-k *) mark:not(.kt-highlight){color:revert}';
+			// Kadence 편집기의 여백 블록 안내선(.kt-block-spacer{border-top/bottom:1px dashed #eee})은 편집용이라 공개 화면에 없다. 원본 규칙(아이디 점수)이 정하면 그쪽이 이긴다
+			$extra .= ':where(.editor-styles-wrapper) .kt-block-spacer.kt-block-spacer:where(.wpl-k,.wpl-k *){border-top:none;border-bottom:none;border-left:none;border-right:none}';
+		}
 		wp_add_inline_style( 'wplaybook-all100-editor', $pal . self::kind_css() . $extra );
 	}
 
@@ -102,6 +111,22 @@ class WPL_All100_Editor {
 		}
 		set_transient( $key, $out, WEEK_IN_SECONDS );
 		return $out;
+	}
+
+	/**
+	 * Kadence Blocks 사용자의 Kadence 블록: 1.x는 효과 CSS를 편집기에 그대로 실었다.
+	 * 2.0도 같은 CSS를 그대로 싣되, 우리 블록에는 걸리지 않게 한다(우리 블록은 kind_css의 편집기용 CSS).
+	 */
+	public static function kadence_fx_css() {
+		$sig    = md5( WPL_ALL100_VERSION . '|' . (int) @filemtime( WPL_ALL100_DIR . self::EFFECTS ) . '|' . (int) @filemtime( __FILE__ ) );
+		$cached = get_transient( 'wplaybook_all100_editor_kfx_css' );
+		if ( is_array( $cached ) && isset( $cached['sig'], $cached['css'] ) && $cached['sig'] === $sig ) {
+			return $cached['css'];
+		}
+		$css = preg_replace( '#/\*.*?\*/#s', '', (string) @file_get_contents( WPL_ALL100_DIR . self::EFFECTS ) );
+		$css = self::prefix( $css, 'kadence' );
+		set_transient( 'wplaybook_all100_editor_kfx_css', array( 'sig' => $sig, 'css' => $css ), WEEK_IN_SECONDS );
+		return $css;
 	}
 
 	/** 원본 공통 CSS(base + 종류별)를 편집기용으로 바꿔 한 덩어리로(파일이 바뀔 때만 다시 만든다) */
@@ -216,8 +241,13 @@ class WPL_All100_Editor {
 
 	const EFFECTS = 'assets/css/wplaybook-all100-custom-block.css';
 
-	/** 규칙마다 선택자 앞에 SCOPE를 붙인다(@media 등은 안쪽만, @keyframes·@font-face는 그대로) */
-	public static function prefix( $css ) {
+	/**
+	 * 규칙마다 선택자를 바꾼다(@media 등은 안쪽만, @keyframes·@font-face는 그대로).
+	 * - ours: 앞에 SCOPE를 붙이고, 대상 요소를 우리 블록(.wpl-k 와 그 안)으로 한정한다.
+	 *   편집기용으로 합친 선택자가 진짜 Kadence 블록(겉·안 요소가 따로 있음)에 잘못 걸리지 않게.
+	 * - kadence: 앞머리 없이 그대로 두고, 대상 요소에서 우리 블록만 뺀다(1.x처럼 Kadence 블록용).
+	 */
+	public static function prefix( $css, $mode = 'ours' ) {
 		$out   = '';
 		$i     = 0;
 		$n     = strlen( $css );
@@ -256,7 +286,7 @@ class WPL_All100_Editor {
 				$out    .= $prelude . '{';
 				$stack[] = 'raw';
 			} else {
-				$out    .= self::prefix_list( $t ) . '{';
+				$out    .= self::prefix_list( $t, $mode ) . '{';
 				$stack[] = 'decl';
 			}
 			$i = $ob + 1;
@@ -264,7 +294,15 @@ class WPL_All100_Editor {
 		return $out;
 	}
 
-	private static function prefix_list( $sel ) {
+	/** 선택자의 대상 요소(마지막 합성 선택자)에 조건을 붙인다. 끝의 ::before 같은 가상 요소 앞에 넣는다 */
+	private static function add_subject( $p, $cond ) {
+		if ( preg_match( '/((?:::?(?:before|after|first-line|first-letter|marker|placeholder|selection|backdrop)(?![\w-])|::[a-z-]+(?:\([^()]*\))?)+)\s*$/i', $p, $m, PREG_OFFSET_CAPTURE ) ) {
+			return substr( $p, 0, $m[1][1] ) . $cond . $m[1][0];
+		}
+		return $p . $cond;
+	}
+
+	private static function prefix_list( $sel, $mode = 'ours' ) {
 		$parts = array();
 		$depth = 0;
 		$cur   = '';
@@ -289,11 +327,21 @@ class WPL_All100_Editor {
 			if ( '' === $p || preg_match( '/^(:root|html)(?![\w-])/', $p ) || 0 === strpos( $p, '.editor-styles-wrapper' ) ) {
 				continue;
 			}
-			if ( preg_match( '/^body(?![\w-])/', $p ) ) {
-				$p = self::SCOPE . substr( $p, 4 );
+			if ( 'kadence' === $mode ) {
+				if ( ! preg_match( '/^body(?![\w-])/', $p ) ) {
+					$p = self::add_subject( $p, ':where(:not(.wpl-k, .wpl-k *))' );
+				}
 				continue;
 			}
-			$p = self::SCOPE . ' ' . $p;
+			if ( preg_match( '/^body(?![\w-])/', $p ) ) {
+				$rest = substr( $p, 4 );
+				$p    = self::SCOPE . $rest;
+				if ( preg_match( '/^\s*[>+~]?\s*\S/', $rest ) && preg_match( '/\s/', $rest ) ) {
+					$p = self::add_subject( $p, ':where(.wpl-k, .wpl-k *)' );
+				}
+				continue;
+			}
+			$p = self::add_subject( self::SCOPE . ' ' . $p, ':where(.wpl-k, .wpl-k *)' );
 		}
 		return implode( ',', $parts );
 	}

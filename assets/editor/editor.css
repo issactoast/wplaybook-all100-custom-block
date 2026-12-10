@@ -59,3 +59,7 @@
 
 /* 이미지 캡션: 기본 이미지 블록 CSS(.wp-block-image figcaption 아래 1em)는 원본에 없다 */
 :root .editor-styles-wrapper .wpl-k-image > figcaption { margin-bottom: 0; }
+
+/* Kadence Blocks가 켜진 편집기: Kadence의 편집기용 .wp-block-kadence-column{width:100%}가 우리 블록(겉·안 칸을 합친 한 요소)에도 걸려
+   좌우 바깥 여백만큼 넘친다. 공개 화면처럼 폭은 자동으로(원본 규칙이 폭을 정하면 그쪽이 이긴다) */
+:root .editor-styles-wrapper .wpl-k.wp-block-kadence-column { width: auto; }

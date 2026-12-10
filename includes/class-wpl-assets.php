@@ -43,6 +43,7 @@ class WPL_All100_Assets {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'prescan' ), 20 );
 		add_action( 'wp_head', array( __CLASS__, 'palette' ), 99 );
 		add_action( 'wp_footer', array( __CLASS__, 'late' ), 5 );
+		add_action( 'wp_print_footer_scripts', array( __CLASS__, 'dedupe_kadence_js' ), 1 );
 	}
 
 	public static function url( $rel ) {
@@ -82,6 +83,24 @@ class WPL_All100_Assets {
 			}
 			if ( ! empty( $b['innerBlocks'] ) ) {
 				self::walk( $b['innerBlocks'], $found );
+			}
+		}
+	}
+
+	/** 우리가 싣는 원본 JS와 같은 파일을 Kadence Blocks가 싣는 이름 */
+	const KADENCE_JS = array(
+		'wplaybook-kb-accordion'        => 'kadence-blocks-accordion',
+		'wplaybook-kb-toc'              => 'kadence-blocks-tableofcontents',
+		'wplaybook-kb-show-more'        => 'kadence-blocks-show-more',
+		'wplaybook-kb-advanced-heading' => 'kadence-blocks-advancedheading',
+		'wplaybook-kb-tippy'            => 'kadence-blocks-tippy',
+	);
+
+	/** Kadence 블록과 우리 블록이 한 페이지에 있으면 같은 JS를 두 번 싣지 않게 Kadence 쪽만 남긴다 */
+	public static function dedupe_kadence_js() {
+		foreach ( self::KADENCE_JS as $ours => $theirs ) {
+			if ( wp_script_is( $ours, 'enqueued' ) && wp_script_is( $theirs, 'enqueued' ) ) {
+				wp_dequeue_script( $ours );
 			}
 		}
 	}
@@ -188,10 +207,10 @@ class WPL_All100_Assets {
 		echo '<style id="wplaybook-all100-palette">' . esc_html( self::palette_css() ) . "</style>\n";
 	}
 
-	/** 워플 팔레트 CSS(테마 색을 따르게 했거나 Kadence 테마면 빈 값) */
+	/** 워플 팔레트 CSS(테마 색을 따르게 했거나, Kadence 테마·Kadence Blocks가 색 변수를 내면 빈 값) */
 	public static function palette_css() {
 		$mode = get_option( self::PALETTE_OPTION, 'all100' );
-		if ( 'theme' === $mode || 'kadence' === get_template() ) {
+		if ( 'theme' === $mode || 'kadence' === get_template() || defined( 'KADENCE_BLOCKS_VERSION' ) ) {
 			return '';
 		}
 		$vars = '';
