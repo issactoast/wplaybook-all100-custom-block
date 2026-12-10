@@ -1,6 +1,7 @@
 /**
  * 워플 패턴 넣기: 편집기에서 "/"를 누르고 패턴 이름(예: 쿠팡, 목차, 아코디언)을 치면
  * 패턴마다 하나씩 뜬다. 고르면 이 자리 표시 블록이 패턴의 일반 블록들로 바뀐다.
+ * 목록에서 우리 것임이 보이도록 이름 앞에 "워플"을 붙인다("/워플"만 치면 우리 패턴만 모인다).
  */
 ( function ( wp ) {
 	const { registerBlockType, parse } = wp.blocks;
@@ -14,7 +15,7 @@
 	const variations = list.map( function ( p ) {
 		return {
 			name: 'p-' + p.id,
-			title: p.title,
+			title: '워플 ' + p.title,
 			description: '워플 패턴 · ' + ( p.cats || [] ).join( ', ' ),
 			category: 'design',
 			icon: 'layout',
