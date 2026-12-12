@@ -3,7 +3,7 @@
  * Plugin Name:       WPlaybook All100 Custom Block
  * Plugin URI:        https://wplaybook.com
  * Description:       <a href="https://community.wplaybook.com/products/all100-reborn-add-on/" target="_blank">워플 커스텀 블록</a>을 사용해서 반짝이고 예쁜 버튼을 달아보세요.
- * Version:           1.3.1
+ * Version:           2.0.0
  * Author:            WPlaybook
  * Author URI:        https://wplaybook.com
  * License:           GPL-2.0+
@@ -14,6 +14,29 @@
 // Exit if accessed directly.
 if (!defined('ABSPATH')) {
     exit;
+}
+
+define( 'WPL_ALL100_FILE', __FILE__ );
+define( 'WPL_ALL100_VERSION', '2.0.0' );
+define( 'WPL_ALL100_DIR', plugin_dir_path( __FILE__ ) );
+
+// 기본 블록 → 원본과 같은 화면(Kadence 없이도)
+require_once __DIR__ . '/includes/class-wpl-render.php';
+require_once __DIR__ . '/includes/class-wpl-assets.php';
+require_once __DIR__ . '/includes/class-wpl-toc.php';
+require_once __DIR__ . '/includes/class-wpl-blocks.php';
+require_once __DIR__ . '/includes/class-wpl-patterns.php';
+require_once __DIR__ . '/includes/class-wpl-license.php';
+require_once __DIR__ . '/includes/class-wpl-admin.php';
+require_once __DIR__ . '/includes/class-wpl-editor.php';
+WPL_All100_Render::init();
+WPL_All100_Assets::init();
+WPL_All100_Blocks::init();
+WPL_All100_Patterns::init();
+WPL_All100_License::init();
+WPL_All100_Editor::init();
+if ( is_admin() ) {
+	WPL_All100_Admin::init();
 }
 
 // 깃허브 자동 업데이트 구현 (Plugin Update Checker)
@@ -31,11 +54,15 @@ $wplaybook_update_checker->setBranch('main');
  */
 function wplaybook_all100_custom_block_enqueue_styles()
 {
+    // 편집기에서는 WPL_All100_Editor가 이 파일을 편집기용으로 바꿔 싣는다
+    if ( is_admin() ) {
+        return;
+    }
     wp_enqueue_style(
         'wplaybook-all100-custom-block-style',
         plugin_dir_url(__FILE__) . 'assets/css/wplaybook-all100-custom-block.css',
         array(),
-        '1.3.1',
+        WPL_ALL100_VERSION,
         'all'
     );
 }

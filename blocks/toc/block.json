@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wplaybook/toc",
+	"title": "워플 목차",
+	"category": "widgets",
+	"icon": "list-view",
+	"description": "글의 제목(H2·H3 등)을 모아 목차를 만듭니다.",
+	"keywords": [ "목차", "toc", "워플" ],
+	"textdomain": "wplaybook-all100-custom-block",
+	"attributes": {
+		"kb": { "type": "object", "default": {} }
+	},
+	"supports": { "html": false, "reusable": false },
+	"editorScript": "file:./index.js"
+}

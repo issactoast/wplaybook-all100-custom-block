@@ -1,0 +1,135 @@
+/*
+ * 워플 패턴의 테마 기본값: 어느 테마에서든 패턴의 배치·간격·색이 원래(커뮤니티 사이트의 Kadence 테마 설정)와 같게.
+ *
+ * 원래 패턴은 Kadence 테마가 주는 기본값(본문 17px·줄 높이 1.6, 제목 크기·줄 높이·여백, 문단·목록 여백,
+ * 버튼·링크 모양 등) 위에서 만들어졌다. 다른 테마에서는 그 자리에 그 테마의 값이 들어가 간격이 어긋나므로
+ * (예: 상품명과 평점이 겹침) 패턴 안(.wpl-k)에서만 Kadence 테마 1.6.0.2의 규칙을 그대로 다시 준다. 글꼴(font-family)만 테마를 따른다.
+ *
+ * 선택자 점수는 Kadence 테마 규칙과 같게 맞췄다. 그래야 패턴의 블록 규칙(Kadence Blocks)이 원래처럼 이긴다.
+ *   - 요소만 쓴 규칙(h3, ul …)        → h3:where(.wpl-k,.wpl-k *)        (0,0,1)
+ *   - .single-content 안 규칙        → p:is(.wpl-k,.wpl-k *)            (0,1,1)
+ * 크기 단위 rem은 테마가 html 글자 크기를 바꿔도 같게 px로 바꿨다(Kadence 기본 16px 기준).
+ */
+
+/* 패턴 바깥 요소: 원래 body·.entry-content에서 물려받던 값(점수 0: 패턴 자신의 규칙이 있으면 그쪽이 이긴다) */
+:where(.wpl-k:not(.wpl-k *)) {
+	font-style: normal;
+	font-weight: 400;
+	font-size: 17px;
+	line-height: 1.6;
+	color: var(--global-palette4);
+	word-break: break-word;
+	letter-spacing: normal;
+	text-transform: none;
+	text-indent: 0;
+	text-align: start;
+	box-sizing: border-box;
+}
+.wpl-k {
+	--global-gray-400: #CBD5E0;
+	--global-gray-500: #A0AEC0;
+	--global-xs-spacing: 1em;
+	--global-sm-spacing: 24px;
+	--global-md-spacing: 32px;
+	--global-lg-spacing: 2.5em;
+	--global-xl-spacing: 3.5em;
+	--global-palette-highlight: var(--global-palette1);
+	--global-palette-highlight-alt: var(--global-palette2);
+	--global-palette-highlight-alt2: var(--global-palette9);
+	--global-palette-btn-bg: var(--global-palette9);
+	--global-palette-btn-bg-hover: var(--global-palette9);
+	--global-palette-btn: var(--global-palette2);
+	--global-palette-btn-hover: var(--global-palette1);
+	--global-palette-btn-sec-bg: var(--global-palette7);
+	--global-palette-btn-sec-bg-hover: var(--global-palette2);
+	--global-palette-btn-sec: var(--global-palette3);
+	--global-palette-btn-sec-hover: var(--global-palette9);
+	--global-font-size-small: clamp(12.8px, 11.68px + 0.217vw, 14.4px);
+	--global-font-size-medium: clamp(17.6px, 15.92px + 0.326vw, 20px);
+	--global-font-size-large: clamp(28px, 25.216px + 0.543vw, 32px);
+	--global-font-size-larger: clamp(32px, 25.6px + 1vw, 40px);
+	--global-font-size-xxlarge: clamp(36px, 27.648px + 1.63vw, 48px);
+	/* 워드프레스 글자 크기 단계(.has-medium-font-size 등)도 Kadence 테마 값으로 */
+	--wp--preset--font-size--small: var(--global-font-size-small);
+	--wp--preset--font-size--medium: var(--global-font-size-medium);
+	--wp--preset--font-size--large: var(--global-font-size-large);
+	--wp--preset--font-size--larger: var(--global-font-size-larger);
+	--wp--preset--font-size--xxlarge: var(--global-font-size-xxlarge);
+	--wp--preset--font-size--x-large: 42px;
+	--wp--preset--font-size--normal: 16px;
+}
+:where(.wpl-k *) {
+	box-sizing: inherit;
+}
+/* 가상 요소는 :where() 안에 넣을 수 없어 따로(점수 0,0,1 = Kadence의 ::before 규칙과 같음) */
+:where(.wpl-k, .wpl-k *)::before, :where(.wpl-k, .wpl-k *)::after {
+	box-sizing: inherit;
+}
+
+/* global.min.css */
+b:where(.wpl-k, .wpl-k *), strong:where(.wpl-k, .wpl-k *) { font-weight: bold; }
+dfn:where(.wpl-k, .wpl-k *), cite:where(.wpl-k, .wpl-k *), em:where(.wpl-k, .wpl-k *), i:where(.wpl-k, .wpl-k *) { font-style: italic; }
+mark:where(.wpl-k, .wpl-k *), ins:where(.wpl-k, .wpl-k *) { text-decoration: none; }
+a:where(.wpl-k, .wpl-k *) { background-color: transparent; color: var(--global-palette-highlight); text-decoration: underline; text-underline-offset: .1em; transition: all .1s linear; }
+a:where(.wpl-k, .wpl-k *):hover, a:where(.wpl-k, .wpl-k *):focus, a:where(.wpl-k, .wpl-k *):active { color: var(--global-palette-highlight-alt); text-underline-offset: .25em; }
+a:where(.wpl-k, .wpl-k *):hover, a:where(.wpl-k, .wpl-k *):active { outline: 0; }
+img:where(.wpl-k, .wpl-k *) { border-style: none; display: block; height: auto; max-width: 100%; }
+figure:where(.wpl-k, .wpl-k *) { margin: .5em 0; }
+hr:where(.wpl-k, .wpl-k *) { box-sizing: content-box; overflow: visible; height: 0; border: 0; border-bottom: 2px solid var(--global-gray-400); background-color: transparent; }
+h1:where(.wpl-k, .wpl-k *), h2:where(.wpl-k, .wpl-k *), h3:where(.wpl-k, .wpl-k *), h4:where(.wpl-k, .wpl-k *), h5:where(.wpl-k, .wpl-k *), h6:where(.wpl-k, .wpl-k *) { padding: 0; margin: 0; }
+ul:where(.wpl-k, .wpl-k *), ol:where(.wpl-k, .wpl-k *) { margin: 0 0 1.5em 1.5em; padding: 0; }
+ul:where(.wpl-k, .wpl-k *) { list-style: disc; }
+ol:where(.wpl-k, .wpl-k *) { list-style: decimal; }
+li:where(.wpl-k, .wpl-k *) > ul, li:where(.wpl-k, .wpl-k *) > ol { margin-bottom: 0; margin-left: 1.5em; }
+table:where(.wpl-k, .wpl-k *) { margin: 0 0 1.5em; width: 100%; }
+.aligncenter:where(.wpl-k, .wpl-k *) { clear: both; display: block; margin-left: auto; margin-right: auto; text-align: center; }
+:where(.wpl-k, .wpl-k *)::placeholder { color: var(--global-palette6); }
+button:where(.wpl-k, .wpl-k *), input:where(.wpl-k, .wpl-k *), optgroup:where(.wpl-k, .wpl-k *), select:where(.wpl-k, .wpl-k *), textarea:where(.wpl-k, .wpl-k *) { font-size: 100%; margin: 0; }
+button:where(.wpl-k, .wpl-k *), input:where(.wpl-k, .wpl-k *) { overflow: visible; }
+button:where(.wpl-k, .wpl-k *), select:where(.wpl-k, .wpl-k *) { text-transform: none; }
+button:where(.wpl-k, .wpl-k *), [type="button"]:where(.wpl-k, .wpl-k *), [type="reset"]:where(.wpl-k, .wpl-k *), [type="submit"]:where(.wpl-k, .wpl-k *) { -webkit-appearance: button; appearance: button; }
+button:where(.wpl-k, .wpl-k *), .button:where(.wpl-k, .wpl-k *), .wp-block-button__link:where(.wpl-k, .wpl-k *), .wp-element-button:where(.wpl-k, .wpl-k *), input[type="button"]:where(.wpl-k, .wpl-k *), input[type="reset"]:where(.wpl-k, .wpl-k *), input[type="submit"]:where(.wpl-k, .wpl-k *) { border-radius: 3px; background: var(--global-palette-btn-bg); color: var(--global-palette-btn); padding: .4em 1em; border: 0; font-size: 18px; line-height: 1.6; display: inline-block; font-family: inherit; cursor: pointer; text-decoration: none; transition: all .2s ease; box-shadow: 0px 0px 0px -7px rgba(0,0,0,0); }
+button:where(.wpl-k, .wpl-k *):visited, .button:where(.wpl-k, .wpl-k *):visited, .wp-block-button__link:where(.wpl-k, .wpl-k *):visited, .wp-element-button:where(.wpl-k, .wpl-k *):visited, input[type="button"]:where(.wpl-k, .wpl-k *):visited, input[type="reset"]:where(.wpl-k, .wpl-k *):visited, input[type="submit"]:where(.wpl-k, .wpl-k *):visited { background: var(--global-palette-btn-bg); color: var(--global-palette-btn); }
+button:where(.wpl-k, .wpl-k *):is(:hover, :focus, :active), .button:where(.wpl-k, .wpl-k *):is(:hover, :focus, :active), .wp-block-button__link:where(.wpl-k, .wpl-k *):is(:hover, :focus, :active), .wp-element-button:where(.wpl-k, .wpl-k *):is(:hover, :focus, :active), input[type="button"]:where(.wpl-k, .wpl-k *):is(:hover, :focus, :active), input[type="reset"]:where(.wpl-k, .wpl-k *):is(:hover, :focus, :active), input[type="submit"]:where(.wpl-k, .wpl-k *):is(:hover, :focus, :active) { color: var(--global-palette-btn-hover); background: var(--global-palette-btn-bg-hover); box-shadow: 0px 15px 25px -7px rgba(0,0,0,0.1); }
+
+/* 커뮤니티 사이트 Kadence 설정(제목) — 글꼴만 뺐다 */
+h1:where(.wpl-k, .wpl-k *) { letter-spacing: normal; font-style: normal; font-weight: 400; font-size: 32px; line-height: 1.5; color: var(--global-palette3); }
+h2:where(.wpl-k, .wpl-k *) { letter-spacing: normal; font-style: normal; font-weight: 400; font-size: 28px; line-height: 1.5; color: var(--global-palette3); }
+h3:where(.wpl-k, .wpl-k *) { letter-spacing: normal; font-style: normal; font-weight: 400; font-size: 24px; line-height: 1.5; color: var(--global-palette3); }
+h4:where(.wpl-k, .wpl-k *) { letter-spacing: normal; font-weight: 700; font-size: 22px; line-height: 1.5; color: var(--global-palette4); }
+h5:where(.wpl-k, .wpl-k *) { letter-spacing: normal; font-weight: 700; font-size: 20px; line-height: 1.5; color: var(--global-palette4); }
+h6:where(.wpl-k, .wpl-k *) { letter-spacing: normal; font-weight: 700; font-size: 18px; line-height: 1.5; color: var(--global-palette5); }
+
+/* content.min.css (.single-content 안) */
+/* :is()의 점수는 그 안에서 가장 높은 것이므로 요소(0,1,1)와 클래스(0,2,0)를 나눠 적는다 */
+:is(address, figure, hr, p, table, pre, form):is(.wpl-k, .wpl-k *) { margin-top: 0; margin-bottom: var(--global-md-spacing); }
+/* 기본 블록 클래스(.wp-block-group 등)는 편집기에서 패턴 블록(wpl-k-column 등, Kadence 칸이 바뀐 것)에도 붙으므로 그 블록은 뺀다(:where라 점수는 그대로) */
+:is(.wp-block-kadence-advancedbtn, .wp-block-kadence-tableofcontents, .wp-block-kadence-iconlist, [class*="__inner-content"]):is(.wpl-k, .wpl-k *),
+:is(.wp-block-buttons, .wp-block-button, .wp-block-group):where(:not([class*="wpl-k-"])):is(.wpl-k, .wpl-k *) { margin-top: 0; margin-bottom: var(--global-md-spacing); }
+:is(address, figure, hr, p, table, pre, form, h1, h2, h3, h4, h5, h6, ul, ol):is(.wpl-k, .wpl-k *):last-child { margin-bottom: 0; }
+:is(.wp-block-kadence-advancedbtn, .wp-block-kadence-tableofcontents, .wp-block-kadence-iconlist):is(.wpl-k, .wpl-k *):last-child,
+:is(.wp-block-buttons, .wp-block-button, .wp-block-group):where(:not([class*="wpl-k-"])):is(.wpl-k, .wpl-k *):last-child { margin-bottom: 0; }
+:is(ul, ol):is(.wpl-k, .wpl-k *) { margin: 0 0 var(--global-md-spacing); padding-left: 2em; }
+:is(h1, h2, h3, h4, h5, h6):is(.wpl-k, .wpl-k *) { margin: 1.5em 0 .5em; }
+:is(h1, h2, h3, h4, h5, h6):is(.wpl-k, .wpl-k *) + * { margin-top: 0; }
+:is(h1, h2, h3, h4, h5, h6):is(.wpl-k, .wpl-k *):first-child { margin-top: 0; }
+li:is(.wpl-k, .wpl-k *) > ol, li:is(.wpl-k, .wpl-k *) > ul { margin: 0; }
+p:is(.wpl-k, .wpl-k *) > img { display: inline-block; }
+table:is(.wpl-k, .wpl-k *) { word-break: normal; }
+
+/* Kadence Blocks image.css에서 Kadence 테마(.single-content)일 때만 걸리던 규칙 */
+.wp-block-kadence-image:is(.wpl-k, .wpl-k *) .alignleft, .wp-block-kadence-image:is(.wpl-k, .wpl-k *) .alignright { margin-bottom: var(--global-md-spacing, 1em); }
+
+/*
+ * Kadence 테마는 손대지 않아 브라우저 기본값이던 것: 다른 테마가 바꾸는 일이 잦아 기본값으로 되돌린다.
+ * (표 테두리·칸 여백, 이미지 크기 클래스의 최대 폭)
+ */
+table:where(.wpl-k, .wpl-k *) { border: 0 none gray; border-collapse: separate; border-spacing: 2px; }
+:is(thead, tbody, tfoot, tr):where(.wpl-k, .wpl-k *) { border-color: inherit; }
+:is(th, td):where(.wpl-k, .wpl-k *) { border: 0 none; border-color: currentcolor; padding: 1px; }
+:is(.size-auto, .size-full, .size-large, .size-medium, .size-thumbnail):where(.wpl-k, .wpl-k *) { max-width: none; }
+
+/* 상품 박스 '할인 표시' 끔: 할인율·원래 금액 칸을 숨긴다(편집기 설정 칸의 '가격 · 할인') */
+.wpl-k.wpl-discount-off, .wpl-k .wpl-discount-off {
+	display: none !important;
+}
