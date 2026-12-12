@@ -18,10 +18,13 @@ class WPL_All100_License {
 	const OPTION   = 'wplaybook_all100_license';
 	const FEED_URL = 'https://community.wplaybook.com/wp-json/wplaybook/v1/feed';
 	const CRON     = 'wplaybook_all100_daily_sync';
+	/** 1.x에서 쓰던 Kadence 패턴 라이브러리 키를 한 번 가져왔는지(키를 지운 뒤 다시 가져오지 않도록) */
+	const IMPORTED = 'wplaybook_all100_kadence_key_imported';
 
 	public static function init() {
 		add_action( self::CRON, array( __CLASS__, 'cron_sync' ) );
 		add_action( 'init', array( __CLASS__, 'schedule' ) );
+		add_action( 'admin_init', array( __CLASS__, 'import_kadence_key' ) );
 		register_deactivation_hook( WPL_ALL100_FILE, array( __CLASS__, 'unschedule' ) );
 	}
 
@@ -37,7 +40,7 @@ class WPL_All100_License {
 
 	public static function get() {
 		$o = get_option( self::OPTION, array() );
-		return wp_parse_args( is_array( $o ) ? $o : array(), array( 'key' => '', 'status' => '', 'message' => '', 'checked' => 0, 'synced' => 0, 'version' => '' ) );
+		return wp_parse_args( is_array( $o ) ? $o : array(), array( 'key' => '', 'status' => '', 'message' => '', 'checked' => 0, 'synced' => 0, 'version' => '', 'from' => '' ) );
 	}
 
 	public static function save( $data ) {
@@ -106,9 +109,62 @@ class WPL_All100_License {
 	}
 
 	public static function cron_sync() {
+		if ( self::import_kadence_key() ) {
+			return; // 가져오면서 이미 받았다
+		}
 		if ( '' !== self::get()['key'] ) {
 			self::sync();
 		}
+	}
+
+	/**
+	 * 1.x 사용자: Kadence Blocks의 패턴 라이브러리 연결(설정 kadence_blocks_cloud의 connections)에
+	 * 워플 커뮤니티 키가 있으면, 2.0 키가 비어 있을 때 한 번만 가져와 바로 패턴을 받는다.
+	 * 다시 넣지 않아도 업데이트 뒤 새 패턴을 그대로 받게 하려는 것.
+	 *
+	 * @return bool 가져왔으면 true
+	 */
+	public static function import_kadence_key() {
+		if ( '' !== self::get()['key'] || get_option( self::IMPORTED ) ) {
+			return false;
+		}
+		if ( is_admin() && ! current_user_can( 'manage_options' ) && ! wp_doing_cron() ) {
+			return false;
+		}
+		$key = self::kadence_key();
+		if ( '' === $key ) {
+			return false;
+		}
+		update_option( self::IMPORTED, time(), false );
+		self::save( array( 'key' => $key, 'status' => '', 'message' => '', 'from' => 'kadence' ) );
+		self::sync();
+		return true;
+	}
+
+	/** Kadence 패턴 라이브러리 연결 중 우리 패턴 서버와 같은 주소의 키 */
+	public static function kadence_key() {
+		$stored   = get_option( 'kadence_blocks_cloud' );
+		$settings = is_string( $stored ) ? json_decode( $stored, true ) : $stored;
+		if ( ! is_array( $settings ) || empty( $settings['connections'] ) || ! is_array( $settings['connections'] ) ) {
+			return '';
+		}
+		$host = self::host( self::feed_url() );
+		foreach ( $settings['connections'] as $c ) {
+			if ( is_array( $c ) && ! empty( $c['key'] ) && ! empty( $c['url'] ) && '' !== $host && self::host( (string) $c['url'] ) === $host ) {
+				return trim( sanitize_text_field( (string) $c['key'] ) );
+			}
+		}
+		return '';
+	}
+
+	/** 주소의 호스트(포트 포함, www. 뺌, 소문자) */
+	private static function host( $url ) {
+		$p = wp_parse_url( $url );
+		if ( empty( $p['host'] ) ) {
+			return '';
+		}
+		$h = strtolower( preg_replace( '/^www\./i', '', $p['host'] ) );
+		return isset( $p['port'] ) ? $h . ':' . $p['port'] : $h;
 	}
 
 	/** 화면에 보일 키(앞 4자리·뒤 4자리만) */

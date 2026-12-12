@@ -41,7 +41,7 @@ class WPL_All100_Admin {
 		if ( 'license' === $do ) {
 			$key = isset( $_POST['license_key'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['license_key'] ) ) ) : '';
 			if ( '' !== $key ) {
-				WPL_All100_License::save( array( 'key' => $key, 'status' => '' ) );
+				WPL_All100_License::save( array( 'key' => $key, 'status' => '', 'from' => '' ) );
 			}
 			$r   = WPL_All100_License::sync();
 			$msg = is_wp_error( $r ) ? 'err:' . $r->get_error_message() : 'ok:라이선스를 확인하고 패턴을 받았습니다.';
@@ -118,6 +118,9 @@ class WPL_All100_Admin {
 					}
 					?>
 				</p>
+				<?php if ( 'kadence' === $lic['from'] ) : ?>
+					<p class="description">1.x에서 Kadence 패턴 라이브러리에 넣어 두신 키를 그대로 가져왔습니다. 따로 넣지 않으셔도 됩니다.</p>
+				<?php endif; ?>
 				<?php if ( $lic['message'] ) : ?>
 					<p style="color:#b3261e"><?php echo esc_html( $lic['message'] ); ?></p>
 				<?php endif; ?>
