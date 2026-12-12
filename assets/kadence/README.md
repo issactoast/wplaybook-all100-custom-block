@@ -7,3 +7,7 @@
 - `js/*.js` — `includes/assets/js/` 의 아코디언·더보기·목차·타이핑 글자·툴팁 스크립트
 
 `includes/class-wpl-toc.php`도 Kadence Blocks의 목차 그리기 코드를 옮겨 온 것입니다.
+
+원본에서 바꾼 곳(패턴이 어느 테마에서든 Kadence 테마에서와 같게 나오도록, `assets/css/theme-base.css` 참고):
+- `css/tableofcontents.css` — Kadence 테마가 아닐 때만 걸리는 `.entry-content:not(.single-content) .kb-table-of-content-nav{margin-bottom:30px}`를 뺐다.
+- `css/image.css`의 `.single-content .wp-block-kadence-image .alignleft/.alignright` 여백은 `theme-base.css`에서 패턴 안 규칙으로 다시 준다.

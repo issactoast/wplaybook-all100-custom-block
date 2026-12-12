@@ -561,4 +561,29 @@
 			decorate();
 		}, 400 );
 	} );
+
+	// 본문 폭: 편집기 안 글 제목의 폭을 재서 --wpl-cw 로 둔다(editor.css 가 글 바로 아래 패턴 상자를 그 폭 가운데에 놓는다)
+	( function () {
+		let last = '';
+		function measure() {
+			const ifr = document.querySelector( 'iframe[name="editor-canvas"]' );
+			const doc = ifr && ifr.contentDocument ? ifr.contentDocument : document;
+			const title = doc.querySelector( '.editor-post-title, .wp-block-post-title' );
+			const root = doc.querySelector( '.is-root-container' );
+			if ( ! title || ! root || ! doc.documentElement ) {
+				return;
+			}
+			const w = Math.round( title.getBoundingClientRect().width );
+			const v = w > 0 ? w + 'px' : '';
+			if ( v !== last || doc.documentElement.style.getPropertyValue( '--wpl-cw' ) !== v ) {
+				last = v;
+				if ( v ) {
+					doc.documentElement.style.setProperty( '--wpl-cw', v );
+				} else {
+					doc.documentElement.style.removeProperty( '--wpl-cw' );
+				}
+			}
+		}
+		setInterval( measure, 700 );
+	} )();
 } )( window.wp );

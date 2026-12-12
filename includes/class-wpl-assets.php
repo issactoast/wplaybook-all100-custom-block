@@ -109,9 +109,9 @@ class WPL_All100_Assets {
 	public static function enqueue_kinds( $kinds, $content = '', $with_js = true ) {
 		$ver = WPL_ALL100_VERSION;
 		if ( empty( self::$enqueued['base'] ) ) {
-			wp_enqueue_style( 'wplaybook-kb-base', self::url( 'assets/kadence/css/base.css' ), array(), $ver );
-			// 기본 버튼 CSS(.wp-block-button__link{cursor:pointer})가 링크 없는 원본 버튼(span)에 손가락 커서를 주지 않게
-			wp_add_inline_style( 'wplaybook-kb-base', 'span.wp-block-kadence-singlebtn.wp-block-button__link{cursor:auto}' );
+			// 패턴 안의 테마 기본값(Kadence 테마 값). 테마 CSS 뒤, 블록 CSS 앞에 실어야 점수가 같을 때 원래 순서가 된다
+			wp_enqueue_style( 'wplaybook-all100-theme-base', self::url( 'assets/css/theme-base.css' ), array(), $ver );
+			wp_enqueue_style( 'wplaybook-kb-base', self::url( 'assets/kadence/css/base.css' ), array( 'wplaybook-all100-theme-base' ), $ver );
 			self::$enqueued['base'] = true;
 		}
 		foreach ( $kinds as $k ) {
@@ -196,15 +196,42 @@ class WPL_All100_Assets {
 	}
 
 	public static function clean_css( $css ) {
-		return str_replace( '<', '', (string) $css );
+		$css = str_replace( '<', '', (string) $css );
+		// 원본이 커뮤니티 사이트 본문 글꼴(Pretendard)을 직접 적은 곳은 테마 글꼴을 따른다.
+		// 플러그인은 글꼴을 싣지 않으므로, 그대로 두면 그 글꼴이 없는 사이트에서 브라우저 기본 명조체로 떨어진다.
+		return (string) preg_replace( '/font-family:\s*Pretendard\s*(?:;|(?=\}))/i', '', $css );
 	}
 
-	/** 색 변수: Kadence 테마는 자기 팔레트를 쓰고, 다른 테마에는 워플 팔레트를 낸다 */
+	/** 색: 다른 테마에는 워플 팔레트를 내고, 워플 패턴 안에서는 어느 테마든 워플 색을 쓴다 */
 	public static function palette() {
-		if ( '' === self::palette_css() ) {
+		$css = self::palette_css() . self::scoped_palette_css();
+		if ( '' === $css ) {
 			return;
 		}
-		echo '<style id="wplaybook-all100-palette">' . esc_html( self::palette_css() ) . "</style>\n";
+		echo '<style id="wplaybook-all100-palette">' . esc_html( $css ) . "</style>\n";
+	}
+
+	/**
+	 * 워플 패턴(.wpl-k) 안의 색을 테마와 상관없이 워플 팔레트로 고정한다.
+	 * 할인율·가격의 빨강처럼 패턴이 Kadence 테마 색(13번 등)을 빌려 쓰는 곳이 다른 테마나
+	 * 팔레트가 다른 Kadence 테마에서도 원래 그림 그대로 나오게 한다. 글꼴은 테마를 따른다.
+	 * 색 이름표 규칙은 Kadence 테마와 같은 모양(:root .has-theme-palette-N-color, 점수 0,2,0)이다.
+	 * '테마 색 따르기'를 고르면 빈 값.
+	 */
+	public static function scoped_palette_css() {
+		if ( 'theme' === get_option( self::PALETTE_OPTION, 'all100' ) ) {
+			return '';
+		}
+		$vars  = '';
+		$rules = '';
+		foreach ( self::PALETTE as $i => $hex ) {
+			$n      = $i + 1;
+			// 워드프레스 색 이름표(.has-theme-palette-2-background-color 등)는 이 값을 !important로 칠한다(Kadence 테마)
+			$vars  .= '--global-palette' . $n . ':' . $hex . ';--wp--preset--color--theme-palette' . $n . ':' . $hex . ';--wp--preset--color--theme-palette-' . $n . ':' . $hex . ';';
+			$rules .= ':root :is(.has-theme-palette-' . $n . '-color,.has-theme-palette' . $n . '-color){color:var(--global-palette' . $n . ')}';
+			$rules .= ':root :is(.has-theme-palette-' . $n . '-background-color,.has-theme-palette' . $n . '-background-color){background-color:var(--global-palette' . $n . ')}';
+		}
+		return '.wpl-k{' . $vars . '}' . $rules;
 	}
 
 	/** 워플 팔레트 CSS(테마 색을 따르게 했거나, Kadence 테마·Kadence Blocks가 색 변수를 내면 빈 값) */

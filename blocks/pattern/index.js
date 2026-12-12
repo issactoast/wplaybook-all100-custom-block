@@ -88,8 +88,14 @@
 		useEffect( function () { setAt( 0 ); }, [ cat, q ] );
 		const cur = Math.min( at, Math.max( shown.length - 1, 0 ) );
 
-		// 분류: 탭 한 번에 들어오고 나간다. 위·아래 화살표로 옮기면 바로 그 분류가 보인다
+		// 분류: 탭 한 번에 들어오고 나간다. 위·아래 화살표로 옮기면 바로 그 분류가 보인다.
+		// 엔터·오른쪽 화살표는 오른쪽 첫 번째 패턴으로 커서를 옮긴다
 		function catKey( e ) {
+			if ( 'Enter' === e.key || 'ArrowRight' === e.key ) {
+				e.preventDefault();
+				focusCard( 0 );
+				return;
+			}
 			const i = keys.indexOf( cat );
 			const go = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: keys.length - 1 }[ e.key ];
 			if ( undefined === go ) {

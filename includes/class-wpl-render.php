@@ -335,6 +335,8 @@ class WPL_All100_Render {
 		}
 		$attrs = isset( $node[1] ) && is_array( $node[1] ) ? $node[1] : array();
 		if ( $is_root ) {
+			// 워플 패턴 범위 표시: 이 안에서는 테마와 상관없이 워플 색을 쓴다(WPL_All100_Assets::scoped_palette_css)
+			$attrs['class'] = self::merge_class( isset( $attrs['class'] ) ? $attrs['class'] : '', 'wpl-k' );
 			if ( ! empty( $root['class'] ) ) {
 				$attrs['class'] = self::merge_class( isset( $attrs['class'] ) ? $attrs['class'] : '', $root['class'] );
 			}

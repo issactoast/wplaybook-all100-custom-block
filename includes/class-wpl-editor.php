@@ -21,9 +21,11 @@ class WPL_All100_Editor {
 	}
 
 	public static function script() {
-		wp_enqueue_script( 'wplaybook-all100-editor', WPL_All100_Assets::url( 'assets/editor/editor.js' ), array( 'wp-hooks', 'wp-compose', 'wp-element', 'wp-data', 'wp-api-fetch', 'wp-block-editor' ), WPL_ALL100_VERSION, true );
-		// 상품 박스: 원래 금액·세일 금액을 고치면 할인율을 다시 계산
-		wp_enqueue_script( 'wplaybook-all100-discount', WPL_All100_Assets::url( 'assets/editor/discount.js' ), array( 'wp-data', 'wp-block-editor' ), WPL_ALL100_VERSION, true );
+		wp_enqueue_script( 'wplaybook-all100-editor', WPL_All100_Assets::url( 'assets/editor/editor.js' ), array( 'wp-hooks', 'wp-compose', 'wp-element', 'wp-data', 'wp-api-fetch', 'wp-block-editor' ), WPL_ALL100_VERSION . '-' . (int) @filemtime( WPL_ALL100_DIR . 'assets/editor/editor.js' ), true );
+		// 상품 박스: 원래 금액·세일 금액을 고치면 할인율을 다시 계산, 설정 칸의 '가격 · 할인' 패널
+		wp_enqueue_script( 'wplaybook-all100-discount', WPL_All100_Assets::url( 'assets/editor/discount.js' ), array( 'wp-data', 'wp-block-editor', 'wp-hooks', 'wp-compose', 'wp-element', 'wp-components' ), WPL_ALL100_VERSION . '-' . (int) @filemtime( WPL_ALL100_DIR . 'assets/editor/discount.js' ), true );
+		// 별점 단축코드([stars]): 본문엔 별 그림, 설정 칸의 '별점' 패널에서 점수 조절
+		wp_enqueue_script( 'wplaybook-all100-stars', WPL_All100_Assets::url( 'assets/editor/stars.js' ), array( 'wp-hooks', 'wp-compose', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-data' ), WPL_ALL100_VERSION . '-' . (int) @filemtime( WPL_ALL100_DIR . 'assets/editor/stars.js' ), true );
 	}
 
 	/** 편집기 안(iframe)에 원본 공통 CSS·팔레트·편집기 보정 CSS */
@@ -31,16 +33,12 @@ class WPL_All100_Editor {
 		if ( ! is_admin() ) {
 			return;
 		}
-		wp_enqueue_style( 'wplaybook-all100-editor', WPL_All100_Assets::url( 'assets/editor/editor.css' ), array(), WPL_ALL100_VERSION );
-		$pal = WPL_All100_Assets::palette_css();
+		wp_enqueue_style( 'wplaybook-all100-editor', WPL_All100_Assets::url( 'assets/editor/editor.css' ), array(), WPL_ALL100_VERSION . '-' . (int) @filemtime( WPL_ALL100_DIR . 'assets/editor/editor.css' ) );
+		$pal = WPL_All100_Assets::palette_css() . WPL_All100_Assets::scoped_palette_css();
 		$g     = self::theme_globals();
 		$extra = '';
 		if ( $g['smooth'] ) {
 			$extra .= ':root .editor-styles-wrapper .wpl-k{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}';
-		}
-		if ( '' !== $g['btnpad'] ) {
-			// 원본 버튼(class="button")은 공개 화면에서 테마의 .button 안쪽 여백을 받는다. 원본 규칙이 정하면 그쪽이 이긴다
-			$extra .= ':root .editor-styles-wrapper .wpl-k-button.button{padding:' . $g['btnpad'] . '}';
 		}
 		if ( $g['border'] ) {
 			// 점수 0: 원본 규칙이 content-box를 정하면 그쪽이 이긴다
@@ -64,29 +62,14 @@ class WPL_All100_Editor {
 	 * - border: 모든 요소 box-sizing: border-box(html 에 border-box + * 에 inherit 포함). 없으면 폭을 정한 요소가 넓어진다.
 	 * GeneratePress·Kadence 테마 등은 둘 다 켠다. 테마 CSS 파일을 한 번 훑어 보고 테마·버전별로 기억한다.
 	 */
-	/** 테마 CSS에서 선택자 목록에 .button 이 그대로 든 (미디어 쿼리 밖) 규칙의 padding */
-	private static function button_padding( $css ) {
-		$css = preg_replace( '#/\*.*?\*/#s', '', $css );
-		$css = preg_replace( '/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/', '', $css );
-		if ( preg_match_all( '/(?:^|[};])\s*([^{}@]+)\{([^{}]*)\}/', $css, $m, PREG_SET_ORDER ) ) {
-			foreach ( $m as $r ) {
-				$sels = array_map( 'trim', explode( ',', $r[1] ) );
-				if ( in_array( '.button', $sels, true ) && preg_match( '/(?:^|;)\s*padding\s*:\s*([0-9.]+(?:px|em|rem)?(?:\s+[0-9.]+(?:px|em|rem)?){0,3})\s*(?:;|$)/i', trim( $r[2] ), $p ) ) {
-					return $p[1];
-				}
-			}
-		}
-		return '';
-	}
-
 	public static function theme_globals() {
 		$theme = wp_get_theme();
-		$key   = 'wplaybook_all100_tglobals2_' . md5( get_stylesheet() . '|' . $theme->get( 'Version' ) . '|' . get_template() );
+		$key   = 'wplaybook_all100_tglobals3_' . md5( get_stylesheet() . '|' . $theme->get( 'Version' ) . '|' . get_template() );
 		$hit   = get_transient( $key );
-		if ( is_array( $hit ) && isset( $hit['smooth'], $hit['border'], $hit['btnpad'] ) ) {
+		if ( is_array( $hit ) && isset( $hit['smooth'], $hit['border'] ) ) {
 			return $hit;
 		}
-		$out  = array( 'smooth' => false, 'border' => false, 'btnpad' => '' );
+		$out  = array( 'smooth' => false, 'border' => false );
 		$root = '(?:^|[};])\\s*(?:html|body|:root|\\*)(?:\\s*,\\s*(?:html|body|:root|\\*|::?before|::?after|\\*::?before|\\*::?after))*\\s*\\{[^}]*';
 		$dirs = array_unique( array( get_stylesheet_directory(), get_template_directory() ) );
 		foreach ( $dirs as $dir ) {
@@ -105,9 +88,6 @@ class WPL_All100_Editor {
 				}
 				if ( ! $out['border'] && preg_match( '/' . $root . 'box-sizing\\s*:\\s*border-box/i', $css ) ) {
 					$out['border'] = true;
-				}
-				if ( '' === $out['btnpad'] ) {
-					$out['btnpad'] = self::button_padding( $css );
 				}
 			}
 		}
@@ -144,7 +124,7 @@ class WPL_All100_Editor {
 		foreach ( $files as $f ) {
 			$sig .= '|' . $f . ':' . (int) @filemtime( WPL_ALL100_DIR . 'assets/kadence/css/' . $f . '.css' );
 		}
-		$sig   .= '|fx:' . (int) @filemtime( WPL_ALL100_DIR . self::EFFECTS );
+		$sig   .= '|fx:' . (int) @filemtime( WPL_ALL100_DIR . self::EFFECTS ) . '|tb:' . (int) @filemtime( WPL_ALL100_DIR . self::THEME_BASE );
 		$sig   .= '|after:' . (int) @filemtime( WPL_ALL100_DIR . 'assets/editor/editor-after.css' ) . '|php:' . (int) @filemtime( __FILE__ );
 		$key    = 'wplaybook_all100_editor_kind_css';
 		$cached = get_transient( $key );
@@ -157,7 +137,10 @@ class WPL_All100_Editor {
 		}
 		// 워플 효과 CSS(공개 화면은 그대로, 편집기는 같은 방식으로 바꿔서)
 		$css .= (string) @file_get_contents( WPL_ALL100_DIR . self::EFFECTS ) . "\n";
-		$css = WPL_All100_Assets::clean_css( self::rewrite( $css ) . (string) @file_get_contents( WPL_ALL100_DIR . 'assets/editor/editor-after.css' ) );
+		// 패턴 안 테마 기본값(Kadence 테마 값)은 맨 앞에, 아이디 점수 없이(base): 편집기 기본 규칙은 이기고, 패턴 규칙에는 진다.
+		// 편집기는 "겉 > 안쪽 칸" 선택자를 한 요소로 합쳐 패턴 규칙 점수가 공개 화면보다 낮아지므로, 같은 SCOPE를 쓰면 기본값이 패턴 규칙을 이긴다
+		$base = self::prefix( preg_replace( '#/\*.*?\*/#s', '', (string) @file_get_contents( WPL_ALL100_DIR . self::THEME_BASE ) ), 'base' );
+		$css  = WPL_All100_Assets::clean_css( $base . self::rewrite( $css ) . (string) @file_get_contents( WPL_ALL100_DIR . 'assets/editor/editor-after.css' ) );
 		set_transient( $key, array( 'sig' => md5( $sig ), 'css' => $css ), WEEK_IN_SECONDS );
 		return $css;
 	}
@@ -191,6 +174,18 @@ class WPL_All100_Editor {
 	/** 편집기용 CSS: "겉 > 안쪽 칸"을 한 요소로 합치고, 편집기 기본 스타일보다 앞서도록 선택자 앞에 편집 화면을 붙인다 */
 	public static function rewrite( $css ) {
 		$css = preg_replace( '#/\*.*?\*/#s', '', $css );
+		// 좌우 여백 값을 변수(--wpl-ml/--wpl-mr)로도 남긴다: 글 바로 아래 패턴 상자를 본문 폭 안에 놓을 때 쓴다(editor.css)
+		$css = preg_replace_callback(
+			'/(?<![\w-])margin-(left|right)\s*:\s*([^;{}!]+?)\s*(!important\s*)?(?=[;}])/i',
+			function ( $m ) {
+				$v = trim( $m[2] );
+				if ( preg_match( '/^(auto|inherit|initial|unset|revert)$/i', $v ) ) {
+					$v = '0px';
+				}
+				return $m[0] . ';--wpl-m' . ( 'left' === strtolower( $m[1] ) ? 'l' : 'r' ) . ':' . $v;
+			},
+			$css
+		);
 		// 공개 화면의 본문 칸(.entry-content)으로 시작하는 선택자: 편집기에서는 SCOPE가 본문 칸이므로 앞머리를 뗀다
 		$css = preg_replace( '/(^|[{},]\s*)\.entry-content(?::not\([^()]*\))?\s+(?=[.#\[:a-z])/i', '$1', $css );
 		// 겉 칸(column)의 세로 정렬: 원본은 flex의 justify-content, 편집기(한 요소, block)는 align-content로
@@ -243,10 +238,14 @@ class WPL_All100_Editor {
 
 	const EFFECTS = 'assets/css/wplaybook-all100-custom-block.css';
 
+	/** 패턴 안 테마 기본값(공개 화면은 WPL_All100_Assets가 싣는다) */
+	const THEME_BASE = 'assets/css/theme-base.css';
+
 	/**
 	 * 규칙마다 선택자를 바꾼다(@media 등은 안쪽만, @keyframes·@font-face는 그대로).
 	 * - ours: 앞에 SCOPE를 붙이고, 대상 요소를 우리 블록(.wpl-k 와 그 안)으로 한정한다.
 	 *   편집기용으로 합친 선택자가 진짜 Kadence 블록(겉·안 요소가 따로 있음)에 잘못 걸리지 않게.
+	 * - base: 앞에 ':root .editor-styles-wrapper '만 붙인다(대상 한정은 theme-base.css가 이미 함).
 	 * - kadence: 앞머리 없이 그대로 두고, 대상 요소에서 우리 블록만 뺀다(1.x처럼 Kadence 블록용).
 	 */
 	public static function prefix( $css, $mode = 'ours' ) {
@@ -327,6 +326,10 @@ class WPL_All100_Editor {
 		foreach ( $parts as &$p ) {
 			$p = trim( $p );
 			if ( '' === $p || preg_match( '/^(:root|html)(?![\w-])/', $p ) || 0 === strpos( $p, '.editor-styles-wrapper' ) ) {
+				continue;
+			}
+			if ( 'base' === $mode ) {
+				$p = ':root .editor-styles-wrapper ' . $p;
 				continue;
 			}
 			if ( 'kadence' === $mode ) {

@@ -2,9 +2,17 @@
  * 편집기 전용 보정. 원본 CSS는 편집기에서 ":root .editor-styles-wrapper"를 앞에 붙여 실으므로(점수 0,2,0 이상 더해짐)
  * 아래 되돌리기는 그보다 먼저 와서 원본 규칙이 있으면 원본이 이긴다.
  */
-/* 편집기 기본값(블록마다 위아래 28px, 가로 840px, 가운데 정렬)은 원본에 없다 */
-:root .editor-styles-wrapper .wpl-k { max-width: none; }
-:root .editor-styles-wrapper .wpl-k:where(:not(.aligncenter, .alignleft, .alignright)) { margin-left: 0; margin-right: 0; }
+/* 편집기 기본값(블록마다 위아래 28px, 가로 840px, 가운데 정렬)은 원본에 없다.
+ * 단 패턴 맨 바깥 상자(글 바로 아래 블록)는 공개 화면처럼 테마의 본문 폭·가운데 정렬을 그대로 따른다 */
+:root .editor-styles-wrapper .wpl-k:where(:not(.is-root-container > *)) { max-width: none; }
+:root .editor-styles-wrapper .wpl-k:where(:not(.aligncenter, .alignleft, .alignright, .is-root-container > *)) { margin-left: 0; margin-right: 0; }
+/* 글 바로 아래 패턴 상자: 공개 화면처럼 본문 폭(--wpl-cw, 글 제목 폭) 안에서 패턴 자체 좌우 여백(--wpl-ml/--wpl-mr)만큼 들여 놓는다.
+ * 패턴 CSS의 margin-left/right 가 본문 가운데 정렬(auto)을 덮어 상자가 왼쪽에 붙지 않게 */
+:root .editor-styles-wrapper .is-root-container > .wpl-k:where(:not(.alignwide, .alignfull, .alignleft, .alignright, .aligncenter)) {
+	margin-left: calc((100% - min(100%, var(--wpl-cw, 100%))) / 2 + var(--wpl-ml, 0px)) !important;
+	margin-right: auto !important;
+	max-width: calc(min(100%, var(--wpl-cw, 100%)) - var(--wpl-ml, 0px) - var(--wpl-mr, 0px)) !important;
+}
 /* 우리 그룹 안의 일반 블록(변환하지 않은 단락 등)도 편집기 가운데 정렬·가로 840px을 받지 않게 */
 :root .editor-styles-wrapper .wpl-k > .wp-block:not(.wpl-k):where(:not(.aligncenter, .alignleft, .alignright)) { margin-left: 0; margin-right: 0; max-width: none; }
 :root .editor-styles-wrapper .wpl-k:where(div, figure, hr, section, table, nav) { margin-top: 0; margin-bottom: 0; }
@@ -63,3 +71,6 @@
 /* Kadence Blocks가 켜진 편집기: Kadence의 편집기용 .wp-block-kadence-column{width:100%}가 우리 블록(겉·안 칸을 합친 한 요소)에도 걸려
    좌우 바깥 여백만큼 넘친다. 공개 화면처럼 폭은 자동으로(원본 규칙이 폭을 정하면 그쪽이 이긴다) */
 :root .editor-styles-wrapper .wpl-k.wp-block-kadence-column { width: auto; }
+
+/* 잠근 가격 칸(할인율 칸이 비어 있는 아마존 박스 등)에는 '/로 블록 선택' 안내 글을 띄우지 않는다 */
+:root .editor-styles-wrapper .is-editing-disabled [data-rich-text-placeholder]::after { content: none !important; }
